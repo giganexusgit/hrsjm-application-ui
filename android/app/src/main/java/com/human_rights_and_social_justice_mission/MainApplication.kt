@@ -1,4 +1,4 @@
-package com.hrsjm_application_ui
+package com.human_rights_and_social_justice_mission
 
 import android.app.Application
 import com.facebook.react.PackageList

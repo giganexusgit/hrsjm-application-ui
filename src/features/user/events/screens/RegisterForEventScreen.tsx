@@ -29,7 +29,6 @@ import type { HomeTab } from '../../home/types/home.types';
 import type { UserEvent } from '../data/user-events';
 
 const LANGUAGES = ['English', 'Hindi', 'Marathi', 'Other'] as const;
-const DEMO_REGISTRATION_REFERENCE = 'HRSJM-DEMO-REG-001';
 
 interface RegistrationForm {
   fullName: string;
@@ -250,9 +249,8 @@ export const RegisterForEventScreen: React.FC<RegisterForEventScreenProps> = ({
           {renderEventSummary()}
         </View>
         <View style={styles.referenceCard}>
-          <Text style={styles.referenceLabel}>Demo confirmation reference</Text>
-          <Text style={styles.referenceId}>{DEMO_REGISTRATION_REFERENCE}</Text>
-          <Text style={styles.referenceNote}>UI demonstration only — this is not a saved registration ID.</Text>
+          <Text style={styles.referenceLabel}>Registration Status</Text>
+          <Text style={styles.referenceId}>Confirmed</Text>
         </View>
       </View>
 

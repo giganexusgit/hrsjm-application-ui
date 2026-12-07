@@ -13,7 +13,6 @@ import { colors, radius, serif, spacing } from '../../../core/theme/theme';
 import { Icon } from '../../../core/components/common/Icon';
 import { formatCurrency } from '../../../core/utils/format';
 import type { AppStackParamList } from '../../../core/navigation/types';
-import { MOCK_DONATION_RECORDS } from '../data/donations.mock';
 import { recentDonationsStore } from '../services/recent-donations.store';
 import type { DonationRecord, DonationStatus } from '../types/donation.types';
 import { CauseHeroBanner } from '../components/CauseHeroBanner';
@@ -52,8 +51,7 @@ export function DonationDetailScreen() {
 
   const donation: DonationRecord | undefined =
     (route.params as any)?.donation ||
-    recentDonationsStore.getRecentDonations().find(item => item.id === donationId || item.transactionId === donationId) ||
-    MOCK_DONATION_RECORDS.find(item => item.id === donationId);
+    recentDonationsStore.getRecentDonations().find(item => item.id === donationId || item.transactionId === donationId);
 
   if (!donation) {
     return (

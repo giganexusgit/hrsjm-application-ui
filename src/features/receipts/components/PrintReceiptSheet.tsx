@@ -10,7 +10,6 @@ import {
 import { colors, radius, spacing } from '../../../core/theme/theme';
 import { Icon } from '../../../core/components/common/Icon';
 import { recentDonationsStore } from '../../donations/services/recent-donations.store';
-import { MOCK_DONATION_RECORDS } from '../../donations/data/donations.mock';
 import { executePrintReceipt } from '../services/receiptActions.service';
 
 interface PrintReceiptSheetProps {
@@ -40,8 +39,7 @@ export function PrintReceiptSheet({
     setPrintingStatus(`Sending ${receiptNo} to printer...`);
     try {
       const record =
-        recentDonationsStore.getRecentDonations().find(r => r.receiptNo === receiptNo || r.id === receiptNo) ||
-        MOCK_DONATION_RECORDS.find(r => r.receiptNo === receiptNo) || {
+        recentDonationsStore.getRecentDonations().find(r => r.receiptNo === receiptNo || r.id === receiptNo) || {
           id: receiptNo,
           receiptNo,
           amount: 500,

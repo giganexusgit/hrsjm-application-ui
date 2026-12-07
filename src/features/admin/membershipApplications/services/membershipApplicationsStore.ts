@@ -7,6 +7,7 @@ import { TEST_SEED_APPLICATIONS } from './membershipApplications.data';
 import { apiClient } from '../../../../core/api/client';
 import { ApiRoutes } from '../../../../core/constants/api-routes';
 import { useAuthStore } from '../../../auth/store/authStore';
+import { tokenStorage } from '../../../../core/storage/token-storage';
 import { useProfileStore } from '../../profile/profileStore';
 import { usersStore } from '../../users/services/usersStore';
 import { resolveUploadedFileUri, getAllUploadedDocuments } from './uploadedDocumentsCache';
@@ -554,6 +555,8 @@ class MembershipApplicationsStore {
           rejected: 0,
         };
   private isLoading = false;
+  private fetchInFlight: Promise<MembershipApplicationItem[]> | null = null;
+  private lastFetchAt = 0;
   private listeners: Set<() => void> = new Set();
 
   constructor() {
@@ -925,10 +928,29 @@ class MembershipApplicationsStore {
   /**
    * Fetches real applications & stats from the backend /memberships API.
    */
-  public async fetchApplications(): Promise<MembershipApplicationItem[]> {
+  public fetchApplications(): Promise<MembershipApplicationItem[]> {
     if (process.env.NODE_ENV === 'test') {
-      return this.applications;
+      return Promise.resolve(this.applications);
     }
+    const authUser = useAuthStore.getState().user;
+    if (!authUser?.id || !tokenStorage.getAccessToken()) {
+      return Promise.resolve(this.applications);
+    }
+    if (this.fetchInFlight) {
+      return this.fetchInFlight;
+    }
+    if (Date.now() - this.lastFetchAt < 30_000) {
+      return Promise.resolve(this.applications);
+    }
+    this.lastFetchAt = Date.now();
+    this.fetchInFlight = this.fetchApplicationsInternal();
+    this.fetchInFlight.finally(() => {
+      this.fetchInFlight = null;
+    });
+    return this.fetchInFlight;
+  }
+
+  private async fetchApplicationsInternal(): Promise<MembershipApplicationItem[]> {
 
     // Always reload any newly submitted local applications first
     this.loadPersistedApplications();
@@ -1587,4 +1609,3 @@ export const createApplicationFromRegistration = (
     ],
   };
 };
-

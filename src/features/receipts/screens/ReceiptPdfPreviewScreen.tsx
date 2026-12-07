@@ -16,7 +16,6 @@ import { Icon } from '../../../core/components/common/Icon';
 import { AppLogo } from '../../../core/components/common/AppLogo';
 import { formatCurrency, amountToWords } from '../../../core/utils/format';
 import type { AppStackParamList } from '../../../core/navigation/types';
-import { MOCK_DONATION_RECORDS } from '../../donations/data/donations.mock';
 import { recentDonationsStore } from '../../donations/services/recent-donations.store';
 import { ShareReceiptSheet } from '../components/ShareReceiptSheet';
 import { PrintReceiptSheet } from '../components/PrintReceiptSheet';
@@ -41,8 +40,7 @@ export function ReceiptPdfPreviewScreen() {
 
   const record =
     (route.params as any)?.record ||
-    recentDonationsStore.getRecentDonations().find(r => r.receiptNo === receiptNo || r.id === receiptNo) ||
-    MOCK_DONATION_RECORDS.find(r => r.receiptNo === receiptNo);
+    recentDonationsStore.getRecentDonations().find(r => r.receiptNo === receiptNo || r.id === receiptNo);
 
   if (!record) {
     return (

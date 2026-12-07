@@ -15,7 +15,15 @@ import { MembershipProvider } from '../../features/membership/context/Membership
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
+      retry: (failureCount, error: any) => {
+        const status =
+          error?.status ??
+          error?.statusCode ??
+          error?.response?.status ??
+          error?.details?.status;
+        if (status === 429) return false;
+        return failureCount < 1;
+      },
       refetchOnWindowFocus: false,
     },
     mutations: {

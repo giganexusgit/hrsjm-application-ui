@@ -25,7 +25,6 @@ import { AdminDetailsScreen } from '../../admin/profile/screens/AdminDetailsScre
 import { MyIdCardScreen } from '../../admin/profile/screens/MyIdCardScreen';
 import { UserEventDetailsScreen } from '../events/screens/UserEventDetailsScreen';
 import { RegisterForEventScreen } from '../events/screens/RegisterForEventScreen';
-import { USER_EVENTS } from '../events/data/user-events';
 import { NewsDetailsScreen } from '../news/screens/NewsDetailsScreen';
 import { RightDetailsScreen } from '../rights/screens/RightDetailsScreen';
 import { FileComplaintScreen } from '../help/screens/FileComplaintScreen';
@@ -391,11 +390,11 @@ export const UserTabNavigator: React.FC = () => {
       >
         {({ navigation, route }: any) => (
           <UserEventDetailsScreen
-            event={route.params?.event || USER_EVENTS[0]}
+            event={route.params?.event}
             onBack={navigation.goBack}
             onRegister={() =>
               navigation.navigate('RegisterForEvent', {
-                event: route.params?.event || USER_EVENTS[0],
+                event: route.params?.event,
               })
             }
           />

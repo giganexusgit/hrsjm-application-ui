@@ -47,9 +47,6 @@ import {
   deleteRightApi,
 } from '../services/rights.service';
 import {
-  DEMO_RIGHTS_STATS,
-  SAMPLE_RIGHTS_ARTICLES,
-  SAMPLE_RIGHTS_ARTICLE_DETAILS,
   SAMPLE_RIGHTS_CATEGORIES,
 } from '../data/sample-rights';
 import type {
@@ -151,10 +148,10 @@ export const KnowYourRightsScreen: React.FC<KnowYourRightsScreenProps> = ({
 
   const [articles, setArticles] = useState<RightsArticle[]>([]);
   const [stats, setStats] = useState<RightsStatsSummary>({
-    total: 12,
-    published: 8,
-    drafts: 2,
-    archived: 2,
+    total: 0,
+    published: 0,
+    drafts: 0,
+    archived: 0,
   });
 
   const fetchArticles = useCallback(async () => {
@@ -179,10 +176,10 @@ export const KnowYourRightsScreen: React.FC<KnowYourRightsScreenProps> = ({
       }
       setUiState('success');
     } catch (err) {
-      console.error('Failed to load rights from API, using fallback:', err);
-      setArticles(SAMPLE_RIGHTS_ARTICLES as any);
-      setStats(DEMO_RIGHTS_STATS);
-      setUiState('success');
+      console.error('Failed to load rights from API:', err);
+      setArticles([]);
+      setStats({ total: 0, published: 0, drafts: 0, archived: 0 });
+      setUiState('error');
     }
   }, [activeStatus, activeCategory, activeDateRange, searchQuery]);
 

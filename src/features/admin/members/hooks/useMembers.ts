@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Member, MemberFilterTab, MemberSortOption, MemberStats } from '../types';
-import { MEMBER_STATS, MOCK_MEMBERS } from '../data/members.mock';
 import {
   matchesMemberFilterTab,
   matchesMemberSearch,
@@ -184,25 +183,20 @@ export const useMembers = (previewState: MembersPreviewState = 'default') => {
   // Base member items
   const members = useMemo<Member[]>(() => {
     if (isDevMockMode) {
-      return previewState === 'empty' ? [] : MOCK_MEMBERS;
+      return [];
     }
     return queryData?.items || [];
-  }, [isDevMockMode, previewState, queryData]);
+  }, [isDevMockMode, queryData]);
 
   // Aggregate stats — dynamically computed on search and filtering
   const stats = useMemo<MemberStats>(() => {
     if (isDevMockMode) {
-      if (searchQuery.trim()) {
-        const searched = MOCK_MEMBERS.filter(m => matchesMemberSearch(m, searchQuery));
-        return {
-          total: searched.length,
-          active: searched.filter(m => m.status === 'ACTIVE').length,
-          expiringSoon: searched.filter(m => m.status === 'EXPIRING_SOON').length,
-          inactive: searched.filter(m => m.status === 'INACTIVE').length,
-          pending: searched.filter(m => m.status === 'PENDING').length,
-        };
-      }
-      return MEMBER_STATS;
+      return {
+        total: 0,
+        active: 0,
+        expiringSoon: 0,
+        inactive: 0,
+      };
     }
 
     const approvedMembers = members.filter(m => m.status !== 'PENDING');

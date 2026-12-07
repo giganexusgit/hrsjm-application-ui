@@ -16,19 +16,24 @@ import {
   Spacing,
 } from '../../../../core/theme';
 import { AppIcon } from '../../components';
-import { USER_EVENTS, type UserEvent } from '../../events/data/user-events';
+import type { UserEvent } from '../../events/data/user-events';
 import { RIGHTS_INDEX } from '../../rights/data/rights-content';
 import type { HomeTab } from '../../home/types/home.types';
 import { HomeHeader } from '../../home/components/HomeHeader';
 import { UserBottomNavigation } from '../../home/components/UserBottomNavigation';
-import {
-  getUpcomingMemberEvents,
-  MOCK_ACTIVE_MEMBERSHIP,
-} from '../data/member-dashboard';
 import type {
   MemberDashboardTab,
   MemberMembershipRecord,
 } from '../types/member-dashboard.types';
+
+const EMPTY_MEMBERSHIP: MemberMembershipRecord = {
+  memberName: 'Member',
+  memberId: '—',
+  status: 'pending',
+  category: 'General Member',
+  joinedDate: '—',
+  validUntil: '—',
+};
 
 const ARTICLE_IMAGE = require('../../../../assets/images/article-rights-book.jpg');
 const EVENT_IMAGE = require('../../../../assets/images/event-legal-awareness.jpg');
@@ -144,7 +149,7 @@ export const MemberDashboardDetailsContent: React.FC<
   const [bookmarkedArticle, setBookmarkedArticle] = useState(false);
   const [bookmarkedEvent, setBookmarkedEvent] = useState(false);
 
-  const currentMembership = membership ?? MOCK_ACTIVE_MEMBERSHIP;
+  const currentMembership = membership ?? EMPTY_MEMBERSHIP;
 
   const activityMetrics = [
     {
@@ -422,7 +427,7 @@ export const MemberDashboardDetailsContent: React.FC<
               {/* Card 2: Event */}
               <Pressable
                 style={styles.recommendedCard}
-                onPress={() => onOpenEvent(USER_EVENTS[0])}
+                onPress={onOpenEvents}
                 accessibilityRole="button"
                 accessibilityLabel="Community Legal Awareness Drive event"
               >
@@ -551,9 +556,7 @@ const RecommendedContent: React.FC<{
   expanded?: boolean;
 }> = ({ onOpenRight, onOpenEvent, expanded = false }) => {
   const rights = RIGHTS_INDEX.slice(0, expanded ? RIGHTS_INDEX.length : 3);
-  const events = onOpenEvent
-    ? getUpcomingMemberEvents(USER_EVENTS, new Date()).slice(0, 2)
-    : [];
+  const events: UserEvent[] = [];
 
   return (
     <View style={styles.recommendationList}>

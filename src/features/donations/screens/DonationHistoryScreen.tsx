@@ -24,7 +24,6 @@ import { cashfreeApi } from '../../payments/api/cashfree.api';
 import { receiptsService } from '../../receipts/services/receipts.service';
 import { recentDonationsStore } from '../services/recent-donations.store';
 import { amountToWords } from '../../../core/utils/format';
-import { MOCK_DONATION_RECORDS } from '../data/donations.mock';
 import type {
   DonationFilterState,
   DonationFilterTab,

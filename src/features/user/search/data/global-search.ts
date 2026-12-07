@@ -1,6 +1,4 @@
 import { ABOUT_CONTENT } from '../../about/data/about-content';
-import { USER_EVENTS } from '../../events/data/user-events';
-import { USER_NEWS_ARTICLES } from '../../news/data/user-news';
 import { RIGHTS_INDEX } from '../../rights/data/rights-content';
 import { WHAT_WE_DO_CONTENT } from '../../what-we-do/data/what-we-do-content';
 import type { WhatWeDoId } from '../../what-we-do';
@@ -22,43 +20,6 @@ const getSearchCorpus = (): Array<{
   result: GlobalSearchResult;
   searchableText: string;
 }> => [
-  ...USER_EVENTS.map(event => ({
-    result: {
-      id: `event:${event.id}`,
-      kind: 'event' as const,
-      title: event.title,
-      excerpt: `${event.category} · ${event.date} · ${event.location} — ${event.description}`,
-      event,
-    },
-    searchableText: [
-      event.title,
-      event.category,
-      event.tag,
-      event.date,
-      event.location,
-      event.venue,
-      event.description,
-      ...event.topics,
-    ].join(' '),
-  })),
-  ...USER_NEWS_ARTICLES.map(article => ({
-    result: {
-      id: `news:${article.id}`,
-      kind: 'news' as const,
-      title: article.title,
-      excerpt: article.excerpt,
-      article,
-    },
-    searchableText: [
-      article.title,
-      article.category,
-      article.contentType,
-      article.excerpt,
-      ...article.tags,
-      ...article.relatedTopics,
-      ...article.body,
-    ].join(' '),
-  })),
   ...RIGHTS_INDEX.map(right => ({
     result: {
       id: `right:${right.id}`,

@@ -9,7 +9,6 @@ import {
   TicketStatus,
   formatAttachmentSize,
 } from '../types/ticket.types';
-import { INITIAL_DEV_TICKETS } from '../data/ticketFixtures';
 import { supportService } from '../../admin/support/services/support.service';
 
 export interface TicketFilterOptions {
@@ -344,7 +343,7 @@ class SupportTicketsStore {
   }
 
   public resetToFixtures(): void {
-    this.tickets = [...INITIAL_DEV_TICKETS];
+    this.tickets = [];
     this.lastCreatedTicket = undefined;
     this.notify();
   }

@@ -241,9 +241,7 @@ export const NewsScreen: React.FC<NewsScreenProps> = ({
   }, []);
 
   const allArticles = useMemo(() => {
-    if (dynamicArticles.length === 0) return USER_NEWS_ARTICLES;
-    const dynamicIds = new Set(dynamicArticles.map(a => a.id));
-    return [...dynamicArticles, ...USER_NEWS_ARTICLES.filter(a => !dynamicIds.has(a.id))];
+    return dynamicArticles;
   }, [dynamicArticles]);
 
   const categories = useMemo(() => {

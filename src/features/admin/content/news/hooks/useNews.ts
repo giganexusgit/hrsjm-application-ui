@@ -13,7 +13,13 @@ import {
   updateNewsApi,
   deleteNewsApi,
 } from '../services/news.service';
-import { SAMPLE_NEWS, DEMO_NEWS_STATS } from '../data/sample-news';
+
+const EMPTY_NEWS_STATS: NewsStatsSummary = {
+  total: 0,
+  published: 0,
+  drafts: 0,
+  archived: 0,
+};
 
 export interface UseNewsResult {
   news: NewsListItem[];
@@ -31,7 +37,7 @@ export interface UseNewsResult {
 
 export const useNews = (filters?: NewsFilterState & { search?: string }): UseNewsResult => {
   const [news, setNews] = useState<NewsListItem[]>([]);
-  const [stats, setStats] = useState<NewsStatsSummary>(DEMO_NEWS_STATS);
+  const [stats, setStats] = useState<NewsStatsSummary>(EMPTY_NEWS_STATS);
   const [state, setState] = useState<NewsUiState>('loading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -48,22 +54,11 @@ export const useNews = (filters?: NewsFilterState & { search?: string }): UseNew
       setStats(data.stats);
       setState('success');
     } catch (err: any) {
-      console.warn('Backend News fetch failed, using fallback samples:', err?.message || err);
-      // Fallback gracefully so UI never breaks even during server downtime
-      let filtered = [...SAMPLE_NEWS];
-      if (filters?.status && filters.status !== 'ALL') {
-        filtered = filtered.filter(item => item.status === filters.status);
-      }
-      if (filters?.category) {
-        filtered = filtered.filter(item => item.category.toLowerCase() === filters.category!.toLowerCase());
-      }
-      if (filters?.search && filters.search.trim()) {
-        const q = filters.search.trim().toLowerCase();
-        filtered = filtered.filter(item => item.title.toLowerCase().includes(q) || item.summary.toLowerCase().includes(q));
-      }
-      setNews(filtered);
-      setStats(DEMO_NEWS_STATS);
-      setState('success');
+      console.warn('Backend News fetch failed:', err?.message || err);
+      setNews([]);
+      setStats(EMPTY_NEWS_STATS);
+      setErrorMessage(err?.message || 'Failed to load news');
+      setState('error');
     }
   }, [filters?.status, filters?.category, filters?.search]);
 

@@ -36,7 +36,7 @@ import { EventSummaryStats } from '../components/EventSummaryStats';
 import { AdminHeader } from '../../../../../app/navigation';
 import { useEvents, useRefreshEvents, useDeleteEvent } from '../hooks/useEvents';
 import { EditEventScreen } from './EditEventScreen';
-import { SAMPLE_EVENTS, SAMPLE_EVENT_CATEGORIES } from '../data/sample-events';
+import { SAMPLE_EVENT_CATEGORIES } from '../data/sample-events';
 import { EventDetailsScreen } from './EventDetailsScreen';
 import { CreateEventScreen } from './CreateEventScreen';
 import type {
@@ -153,7 +153,7 @@ const [creatingEvent, setCreatingEvent] = useState(false);
     search: searchQuery,
   });
 
-  const events = data?.events ?? SAMPLE_EVENTS;
+  const events = data?.events ?? [];
   const stats: EventStatsSummary = data?.stats ?? {
     total: events.length,
     upcoming: events.filter(event => event.status === 'UPCOMING').length,

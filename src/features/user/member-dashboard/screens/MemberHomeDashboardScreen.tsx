@@ -22,12 +22,20 @@ import { AdminHeader } from '../../../../app/navigation/AdminHeader';
 import { useNotifications } from '../../../admin/notifications';
 import { useAuthStore } from '../../../auth/store/authStore';
 import type { HomeTab } from '../../../user/home/types/home.types';
-import { MOCK_ACTIVE_MEMBERSHIP } from '../data/member-dashboard';
+const EMPTY_MEMBERSHIP: MemberMembershipRecord = {
+  memberName: 'Member',
+  memberId: '—',
+  status: 'pending',
+  category: 'General Member',
+  joinedDate: '—',
+  validUntil: '—',
+};
 import type { MemberMembershipRecord } from '../types/member-dashboard.types';
 import { getEventsList } from '../../../admin/content/events/services/events.service';
 import type { EventListItem } from '../../../admin/content/events/types/events.types';
 import { supportService } from '../../../admin/support/services/support.service';
 import { api, unwrap } from '../../../../core/api/client';
+import { tokenStorage } from '../../../../core/storage/token-storage';
 import { supportTicketsStore } from '../../../support/services/supportTicketsStore';
 import { receiptsService } from '../../../receipts/services/receipts.service';
 import { useProfileStore } from '../../../admin/profile/profileStore';
@@ -198,13 +206,13 @@ export const MemberHomeDashboardScreen: React.FC<
   const [apiStartDate, setApiStartDate] = useState<string | null>(null);
 
   const currentMembership: MemberMembershipRecord = {
-    ...MOCK_ACTIVE_MEMBERSHIP,
-    memberName: user?.full_name || (membership?.memberName ?? MOCK_ACTIVE_MEMBERSHIP.memberName),
-    memberId: (user as any)?.member_id || (user as any)?.custom_id || (membership?.memberId ?? MOCK_ACTIVE_MEMBERSHIP.memberId),
-    status: apiMembership?.status ?? membership?.status ?? MOCK_ACTIVE_MEMBERSHIP.status,
-    category: apiMembership?.category ?? membership?.category ?? MOCK_ACTIVE_MEMBERSHIP.category,
-    joinedDate: apiStartDate || profileMemberSince || (membership?.joinedDate ?? MOCK_ACTIVE_MEMBERSHIP.joinedDate),
-    validUntil: apiMembership?.end_date ? formatStartDate(apiMembership.end_date) : (membership?.validUntil ?? MOCK_ACTIVE_MEMBERSHIP.validUntil),
+    ...EMPTY_MEMBERSHIP,
+    memberName: user?.full_name || (membership?.memberName ?? EMPTY_MEMBERSHIP.memberName),
+    memberId: (user as any)?.member_id || (user as any)?.custom_id || (membership?.memberId ?? EMPTY_MEMBERSHIP.memberId),
+    status: apiMembership?.status ?? membership?.status ?? EMPTY_MEMBERSHIP.status,
+    category: apiMembership?.category ?? membership?.category ?? EMPTY_MEMBERSHIP.category,
+    joinedDate: apiStartDate || profileMemberSince || (membership?.joinedDate ?? EMPTY_MEMBERSHIP.joinedDate),
+    validUntil: apiMembership?.end_date ? formatStartDate(apiMembership.end_date) : (membership?.validUntil ?? EMPTY_MEMBERSHIP.validUntil),
   };
 
   const [dbEvents, setDbEvents] = useState<EventListItem[]>([]);
@@ -218,6 +226,9 @@ export const MemberHomeDashboardScreen: React.FC<
   });
 
   useEffect(() => {
+    if (!tokenStorage.getAccessToken()) {
+      return;
+    }
     let isMounted = true;
     const fetchMembershipData = async () => {
       try {

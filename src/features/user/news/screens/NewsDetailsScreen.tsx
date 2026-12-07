@@ -71,13 +71,10 @@ export const NewsDetailsScreen: React.FC<NewsDetailsScreenProps> = ({
   showBottomNav = false,
   hideBottomNav = true,
 }) => {
-  const article = initialArticle || USER_NEWS_ARTICLES[0];
+  const article = initialArticle;
   const { width } = useWindowDimensions();
-  const dateBadge = useMemo(() => formatDateBadge(article.publishedAt), [article.publishedAt]);
-  const relatedArticles = useMemo(
-    () => USER_NEWS_ARTICLES.filter(item => item.id !== article.id).slice(0, 2),
-    [article.id],
-  );
+  const dateBadge = useMemo(() => formatDateBadge(article?.publishedAt || ''), [article?.publishedAt]);
+  const relatedArticles = useMemo<UserNewsArticle[]>(() => [], []);
 
   const handleBack = useCallback(() => {
     onBack();
@@ -90,6 +87,10 @@ export const NewsDetailsScreen: React.FC<NewsDetailsScreenProps> = ({
     });
     return () => subscription.remove();
   }, [handleBack]);
+
+  if (!article) {
+    return null;
+  }
 
   const handleShare = async () => {
     await shareContent({

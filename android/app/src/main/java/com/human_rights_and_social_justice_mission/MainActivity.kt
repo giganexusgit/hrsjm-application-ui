@@ -1,4 +1,4 @@
-package com.hrsjm_application_ui
+package com.human_rights_and_social_justice_mission
 
 import android.os.Bundle
 import android.view.View

@@ -11,6 +11,7 @@ import {
 import { MembershipApplicationItem, ApplicationStatus } from '../../admin/membershipApplications/types/membershipApplications.types';
 import { useProfileStore } from '../../admin/profile/profileStore';
 import { useAuthStore } from '../../auth/store/authStore';
+import { tokenStorage } from '../../../core/storage/token-storage';
 
 export type DisplayMembershipStatus = 'Active' | 'Under Review' | 'Rejected' | 'Inactive';
 
@@ -59,6 +60,9 @@ export const useMembershipDetailsData = (
   const [backendAddress, setBackendAddress] = useState<string>('');
 
   useEffect(() => {
+    if (!authUser?.id || !tokenStorage.getAccessToken()) {
+      return;
+    }
     let isMounted = true;
     (async () => {
       try {
@@ -80,7 +84,7 @@ export const useMembershipDetailsData = (
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [authUser?.id]);
 
 
   useEffect(() => {

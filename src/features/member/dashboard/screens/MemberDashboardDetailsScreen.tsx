@@ -20,7 +20,14 @@ import { RIGHTS_INDEX } from '../../../user/rights/data/rights-content';
 import type { HomeTab } from '../../../user/home/types/home.types';
 import { HomeHeader } from '../../../user/home/components/HomeHeader';
 import { UserBottomNavigation } from '../../../user/home/components/UserBottomNavigation';
-import { MOCK_ACTIVE_MEMBERSHIP } from '../data/member-dashboard';
+const EMPTY_MEMBERSHIP: MemberMembershipRecord = {
+  memberName: 'Member',
+  memberId: '—',
+  status: 'pending',
+  category: 'General Member',
+  joinedDate: '—',
+  validUntil: '—',
+};
 import { getEventsList } from '../../../admin/content/events/services/events.service';
 import type { EventListItem } from '../../../admin/content/events/types/events.types';
 import type {
@@ -156,7 +163,7 @@ export const MemberDashboardDetailsContent: React.FC<
     const [bookmarkedArticle, setBookmarkedArticle] = useState(false);
     const [bookmarkedEvent, setBookmarkedEvent] = useState(false);
 
-    const currentMembership = membership ?? MOCK_ACTIVE_MEMBERSHIP;
+    const currentMembership = membership ?? EMPTY_MEMBERSHIP;
 
     const activityMetrics = [
       {

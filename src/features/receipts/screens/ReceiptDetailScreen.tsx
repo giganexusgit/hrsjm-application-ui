@@ -17,7 +17,6 @@ import { Icon } from '../../../core/components/common/Icon';
 import { AppLogo } from '../../../core/components/common/AppLogo';
 import { formatCurrency, amountToWords } from '../../../core/utils/format';
 import type { AppStackParamList } from '../../../core/navigation/types';
-import { MOCK_DONATION_RECORDS } from '../../donations/data/donations.mock';
 import { recentDonationsStore } from '../../donations/services/recent-donations.store';
 import type { DonationRecord, DonationStatus } from '../../donations/types/donation.types';
 import { ShareReceiptSheet } from '../components/ShareReceiptSheet';
@@ -97,8 +96,7 @@ export function ReceiptDetailScreen() {
         r.id?.toLowerCase() === receiptNo?.toLowerCase() ||
         r.transactionId?.toLowerCase() === receiptNo?.toLowerCase()
       ))
-    ) ||
-    MOCK_DONATION_RECORDS.find(r => receiptNo && r.receiptNo?.toLowerCase() === receiptNo?.toLowerCase());
+    );
 
   // Dynamic fallback so newly placed donations NEVER show empty/not found screen
   const record: DonationRecord = foundRecord || {

@@ -6,7 +6,6 @@ import type {
   EventStatsSummary,
   CreateEventFormState,
 } from '../types/events.types';
-import { SAMPLE_EVENTS } from '../data/sample-events';
 
 export interface BackendEventItem {
   id: string;
@@ -114,18 +113,12 @@ export const getEventsList = async (
 };
 
 export const getEventDetails = async (id: string): Promise<EventListItem> => {
-  try {
-    const res = await apiClient.get<BackendEventItem>(
-      ApiRoutes.EVENTS.DETAILS(id),
-    );
-    const rawData: any = res?.data ?? res ?? {};
-    const item = rawData?.id ? rawData : (rawData?.data || rawData);
-    return mapBackendEventToUi(item);
-  } catch (err: any) {
-    const sample = SAMPLE_EVENTS.find(e => e.id === id);
-    if (sample) return sample;
-    throw err;
-  }
+  const res = await apiClient.get<BackendEventItem>(
+    ApiRoutes.EVENTS.DETAILS(id),
+  );
+  const rawData: any = res?.data ?? res ?? {};
+  const item = rawData?.id ? rawData : (rawData?.data || rawData);
+  return mapBackendEventToUi(item);
 };
 
 export const createEventApi = async (

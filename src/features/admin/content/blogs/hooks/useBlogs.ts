@@ -13,7 +13,13 @@ import {
   updateBlogApi,
   deleteBlogApi,
 } from '../services/blogs.service';
-import { SAMPLE_BLOGS, DEMO_BLOG_STATS } from '../data/sample-blogs';
+
+const EMPTY_BLOG_STATS: BlogStatsSummary = {
+  total: 0,
+  published: 0,
+  drafts: 0,
+  archived: 0,
+};
 
 export interface UseBlogsResult {
   blogs: BlogListItem[];
@@ -31,7 +37,7 @@ export interface UseBlogsResult {
 
 export const useBlogs = (filters?: BlogFilterState & { search?: string }): UseBlogsResult => {
   const [blogs, setBlogs] = useState<BlogListItem[]>([]);
-  const [stats, setStats] = useState<BlogStatsSummary>(DEMO_BLOG_STATS);
+  const [stats, setStats] = useState<BlogStatsSummary>(EMPTY_BLOG_STATS);
   const [state, setState] = useState<BlogsUiState>('loading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -49,22 +55,11 @@ export const useBlogs = (filters?: BlogFilterState & { search?: string }): UseBl
       setStats(data.stats);
       setState('success');
     } catch (err: any) {
-      console.warn('Backend Blogs fetch failed, using fallback samples:', err?.message || err);
-      // Fallback gracefully so UI never breaks even during server downtime
-      let filtered = [...SAMPLE_BLOGS];
-      if (filters?.status && filters.status !== 'ALL') {
-        filtered = filtered.filter(item => item.status === filters.status);
-      }
-      if (filters?.category) {
-        filtered = filtered.filter(item => item.category.toLowerCase() === filters.category!.toLowerCase());
-      }
-      if (filters?.search && filters.search.trim()) {
-        const q = filters.search.trim().toLowerCase();
-        filtered = filtered.filter(item => item.title.toLowerCase().includes(q) || item.excerpt.toLowerCase().includes(q));
-      }
-      setBlogs(filtered);
-      setStats(DEMO_BLOG_STATS);
-      setState('success');
+      console.warn('Backend Blogs fetch failed:', err?.message || err);
+      setBlogs([]);
+      setStats(EMPTY_BLOG_STATS);
+      setErrorMessage(err?.message || 'Failed to load blogs');
+      setState('error');
     }
   }, [filters?.status, filters?.category, filters?.dateRange, filters?.search]);
 

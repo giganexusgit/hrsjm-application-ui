@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { colors, radius, spacing } from '../../../core/theme/theme';
 import { recentDonationsStore } from '../../donations/services/recent-donations.store';
-import { MOCK_DONATION_RECORDS } from '../../donations/data/donations.mock';
 import { executeShareReceipt } from '../services/receiptActions.service';
 import { Icon } from '../../../core/components/common/Icon';
 
@@ -33,8 +32,7 @@ export function ShareReceiptSheet({
   const handleShareReceipt = async () => {
     try {
       const record =
-        recentDonationsStore.getRecentDonations().find(r => r.receiptNo === receiptNo || r.id === receiptNo) ||
-        MOCK_DONATION_RECORDS.find(r => r.receiptNo === receiptNo) || {
+        recentDonationsStore.getRecentDonations().find(r => r.receiptNo === receiptNo || r.id === receiptNo) || {
           id: receiptNo,
           receiptNo,
           amount: 500,

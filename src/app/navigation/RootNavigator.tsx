@@ -15,6 +15,7 @@ import { HomeStackParamList } from './NavigationTypes';
 const linking = {
   prefixes: [
     'hrsjm://',
+    'https://app.hrsjm.org',
     'https://hrsjm.org',
     'http://194.164.151.17:3000',
     'http://localhost:8089',

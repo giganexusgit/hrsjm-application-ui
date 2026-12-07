@@ -4,6 +4,7 @@ import { authRequestInterceptor } from './interceptors/auth.interceptor';
 import { setupRefreshInterceptor } from './interceptors/refresh.interceptor';
 import { errorResponseInterceptor } from './interceptors/error.interceptor';
 import { ApiResponse } from './api.types';
+import { ApiError } from './api-error';
 import { APP_CONFIG } from '../../app/config/app.config';
 
 // Single source of truth for the environment base URL (see app.config.ts).
@@ -16,6 +17,9 @@ export const API_BASE_URL =
  * handler at startup (see AppProviders) to route the user back to login.
  */
 let sessionExpiredHandler: (() => void) | null = null;
+const inFlightGetRequests = new Map<string, Promise<ApiResponse<unknown>>>();
+const rateLimitedGetUntil = new Map<string, number>();
+let globalGetRateLimitUntil = 0;
 
 export const setSessionExpiredHandler = (handler: (() => void) | null): void => {
   sessionExpiredHandler = handler;
@@ -53,8 +57,45 @@ export const axiosInstance = createApiClient();
  */
 export const apiClient = {
   get: async <T>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>> => {
-    const response = await axiosInstance.get<ApiResponse<T>>(url, config);
-    return response.data;
+    const paramsKey =
+      config?.params === undefined
+        ? ''
+        : JSON.stringify(config.params, Object.keys(config.params).sort());
+    const requestKey = `${url}?${paramsKey}`;
+    if (Date.now() < globalGetRateLimitUntil) {
+      throw new ApiError(
+        'Too many requests. Please wait before trying again.',
+        429
+      );
+    }
+    const blockedUntil = rateLimitedGetUntil.get(requestKey) ?? 0;
+    if (Date.now() < blockedUntil) {
+      throw new ApiError(
+        'Too many requests. Please wait before trying again.',
+        429
+      );
+    }
+    const existing = inFlightGetRequests.get(requestKey) as Promise<ApiResponse<T>> | undefined;
+    if (existing) {
+      return existing;
+    }
+
+    const request = axiosInstance
+      .get<ApiResponse<T>>(url, config)
+      .then(response => response.data)
+      .catch(error => {
+        if (error?.statusCode === 429) {
+          const cooldownUntil = Date.now() + 60_000;
+          rateLimitedGetUntil.set(requestKey, cooldownUntil);
+          globalGetRateLimitUntil = cooldownUntil;
+        }
+        throw error;
+      })
+      .finally(() => {
+        inFlightGetRequests.delete(requestKey);
+      });
+    inFlightGetRequests.set(requestKey, request);
+    return request;
   },
 
   post: async <T>(

@@ -26,11 +26,12 @@ import { UserBottomNavigation } from '../../home/components/UserBottomNavigation
 import type { HomeTab } from '../../home/types/home.types';
 import {
   USER_EVENT_CATEGORIES,
-  USER_EVENTS,
   type UserEvent,
   type UserEventCategory,
 } from '../data/user-events';
 import { fetchDatabaseEvents } from '../services/events.service';
+
+const DEFAULT_EVENT_IMAGE = require('../../../../assets/images/about-hero-community.png');
 
 export interface UserEventsScreenProps {
   onBack?: () => void;
@@ -237,7 +238,7 @@ export const UserEventsScreen: React.FC<UserEventsScreenProps> = ({
       const items = await fetchDatabaseEvents();
       setDbEvents(items);
     } catch {
-      setDbEvents(USER_EVENTS);
+      setDbEvents([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -365,7 +366,7 @@ export const UserEventsScreen: React.FC<UserEventsScreenProps> = ({
         }
       >
         <View style={styles.hero}>
-          <Image source={USER_EVENTS[0].image} style={styles.heroImage} resizeMode="cover" />
+          <Image source={DEFAULT_EVENT_IMAGE} style={styles.heroImage} resizeMode="cover" />
           <View style={styles.heroShade} />
           <View style={styles.heroCopy}>
             <Text style={styles.heroTitle}>
@@ -493,7 +494,7 @@ export const UserEventsScreen: React.FC<UserEventsScreenProps> = ({
                 accessibilityLabel={`View event: ${event.title}`}
               >
                 <View style={styles.eventImageWrap}>
-                  <EventThumbnailImage source={event.image} fallback={USER_EVENTS[0].image} style={styles.eventImage} />
+                  <EventThumbnailImage source={event.image} fallback={DEFAULT_EVENT_IMAGE} style={styles.eventImage} />
                   <View style={styles.dateBadge}>
                     <Text style={styles.dateDay}>{event.day}</Text>
                     <Text style={styles.dateMonth}>{event.month}</Text>

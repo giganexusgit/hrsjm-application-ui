@@ -1,10 +1,6 @@
 import { apiClient } from '../../../../core/api/client';
 import { ApiRoutes } from '../../../../core/constants/api-routes';
-import {
-  USER_EVENTS,
-  type UserEvent,
-  type UserEventCategory,
-} from '../data/user-events';
+import type { UserEvent, UserEventCategory } from '../data/user-events';
 
 const DEFAULT_EVENT_IMAGE = require('../../../../assets/images/event-legal-awareness.jpg');
 
@@ -112,9 +108,9 @@ export const fetchDatabaseEvents = async (): Promise<UserEvent[]> => {
     if (rawItems.length > 0) {
       return rawItems.map(mapBackendEventToUserEvent);
     }
-    return USER_EVENTS;
+    return [];
   } catch (error) {
-    console.warn('Failed to fetch events from API, using fallback data:', error);
-    return USER_EVENTS;
+    console.warn('Failed to fetch events from API:', error);
+    return [];
   }
 };

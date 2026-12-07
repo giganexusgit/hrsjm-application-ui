@@ -1,5 +1,5 @@
 import { registerUploadedDocument } from '../../admin/membershipApplications/services/uploadedDocumentsCache';
-import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
 import type {
   AddressInfo,
   DocumentUploads,
@@ -9,7 +9,6 @@ import type {
   PersonalInfo,
   TimelineEvent,
 } from '../types/membership.types';
-import { INITIAL_APPLICATION_RECORD } from '../data/membership.mock';
 import type { MembershipPostData } from '../data/membershipCategoriesData';
 
 import { membershipApplicationsStore } from '../../admin/membershipApplications/services/membershipApplicationsStore';
@@ -18,6 +17,7 @@ import { apiClient } from '../../../core/api/client';
 import { ApiRoutes } from '../../../core/constants/api-routes';
 import { useAuthStore } from '../../auth/store/authStore';
 import { useProfileStore } from '../../admin/profile/profileStore';
+import { tokenStorage } from '../../../core/storage/token-storage';
 
 interface MembershipContextType {
   // Form draft state
@@ -233,6 +233,8 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
   const [documents, setDocuments] = useState<DocumentUploads>(INITIAL_DOCUMENTS);
   const [selectedMembershipType, setSelectedMembershipType] = useState<MembershipType>('Individual Membership');
   const [selectedPost, setSelectedPostState] = useState<MembershipPostData | null>(null);
+  const refreshInFlight = useRef(false);
+  const lastRefreshAt = useRef(0);
 
   const setSelectedPost = (post: MembershipPostData | null) => {
     setSelectedPostState(post);
@@ -275,6 +277,15 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
   });
 
   const refreshApplications = async () => {
+    if (!authUser?.id || !tokenStorage.getAccessToken()) {
+      return;
+    }
+    const now = Date.now();
+    if (refreshInFlight.current || now - lastRefreshAt.current < 15_000) {
+      return;
+    }
+    refreshInFlight.current = true;
+    lastRefreshAt.current = now;
     try {
       let backendApp: any = null;
       if (process.env.NODE_ENV !== 'test') {
@@ -436,15 +447,14 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
       }
     } catch {
       // keep current
+    } finally {
+      refreshInFlight.current = false;
     }
   };
 
   useEffect(() => {
     refreshApplications();
-    const unsubscribe = membershipApplicationsStore.subscribe(() => {
-      refreshApplications();
-    });
-    return unsubscribe;
+    return undefined;
   }, [authUser?.id, authUser?.email]);
 
   const updatePersonalInfo = (info: Partial<PersonalInfo>) => {

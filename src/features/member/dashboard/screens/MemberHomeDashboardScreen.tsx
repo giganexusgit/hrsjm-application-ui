@@ -23,8 +23,16 @@ import { useNotifications } from '../../../admin/notifications';
 import { useAuthStore } from '../../../auth/store/authStore';
 import { useProfileStore } from '../../../admin/profile/profileStore';
 import { apiClient } from '../../../../core/api/client';
+import { tokenStorage } from '../../../../core/storage/token-storage';
 import type { HomeTab } from '../../../user/home/types/home.types';
-import { MOCK_ACTIVE_MEMBERSHIP } from '../data/member-dashboard';
+const EMPTY_MEMBERSHIP: MemberMembershipRecord = {
+  memberName: 'Member',
+  memberId: '—',
+  status: 'pending',
+  category: 'General Member',
+  joinedDate: '—',
+  validUntil: '—',
+};
 import type { MemberMembershipRecord } from '../types/member-dashboard.types';
 import { getEventsList } from '../../../admin/content/events/services/events.service';
 import type { EventListItem } from '../../../admin/content/events/types/events.types';
@@ -205,6 +213,9 @@ export const MemberHomeDashboardScreen: React.FC<
   const [apiStartDate, setApiStartDate] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!user?.id || !tokenStorage.getAccessToken()) {
+      return;
+    }
     let isMounted = true;
     const fetchMembershipData = async () => {
       try {
@@ -244,41 +255,41 @@ export const MemberHomeDashboardScreen: React.FC<
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [user?.id]);
 
   const resolvedJoinedDate =
     apiStartDate ||
-    (membership?.joinedDate && membership.joinedDate !== MOCK_ACTIVE_MEMBERSHIP.joinedDate ? membership.joinedDate : undefined) ||
+    (membership?.joinedDate ? membership.joinedDate : undefined) ||
     (profileMemberSince ? profileMemberSince : undefined) ||
     (membership?.joinedDate ? membership.joinedDate : undefined);
 
   const currentMembership: MemberMembershipRecord = {
-    ...MOCK_ACTIVE_MEMBERSHIP,
+    ...EMPTY_MEMBERSHIP,
     memberName:
       user?.full_name ||
       apiMembership?.user?.full_name ||
-      (membership?.memberName ?? MOCK_ACTIVE_MEMBERSHIP.memberName),
+      (membership?.memberName ?? EMPTY_MEMBERSHIP.memberName),
     memberId:
       apiMembership?.membership_number ||
       (user as any)?.member_id ||
       (user as any)?.custom_id ||
-      (membership?.memberId ?? MOCK_ACTIVE_MEMBERSHIP.memberId),
+      (membership?.memberId ?? EMPTY_MEMBERSHIP.memberId),
     status:
       membership?.status ??
       (apiMembership?.status
         ? String(apiMembership.status).toLowerCase() === 'active' || String(apiMembership.status).toLowerCase() === 'approved'
           ? 'active'
           : 'pending'
-        : MOCK_ACTIVE_MEMBERSHIP.status),
+        : EMPTY_MEMBERSHIP.status),
     category:
       membership?.category ??
       apiMembership?.category?.name ??
-      MOCK_ACTIVE_MEMBERSHIP.category,
+      EMPTY_MEMBERSHIP.category,
     joinedDate: resolvedJoinedDate,
     validUntil:
       formatStartDate(apiMembership?.expiry_date || apiMembership?.expiryDate) ||
       membership?.validUntil ||
-      MOCK_ACTIVE_MEMBERSHIP.validUntil,
+      EMPTY_MEMBERSHIP.validUntil,
   };
 
   const [dbEvents, setDbEvents] = useState<EventListItem[]>([]);

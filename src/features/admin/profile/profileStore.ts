@@ -17,6 +17,7 @@ import { useAuthStore } from '../../auth/store/authStore';
 import { DEFAULT_ADMIN_AVATAR } from '../../auth/components/UserProfileModal';
 import { apiClient } from '../../../core/api/client';
 import { ApiRoutes } from '../../../core/constants/api-routes';
+import { tokenStorage } from '../../../core/storage/token-storage';
 import { membershipApplicationsStore } from '../../admin/membershipApplications/services/membershipApplicationsStore';
 import {
   resolveIdCardRole,
@@ -110,12 +111,27 @@ const getInitialProfile = (): AdminProfile => {
   };
 };
 
+let profileFetchInFlight: Promise<void> | null = null;
+let lastProfileFetchAt = 0;
+
 export const useProfileStore = create<ProfileStore>((set, get) => ({
   profile: getInitialProfile(),
   isLoading: false,
   stagedMessage: null,
 
   fetchProfile: async () => {
+    const authUser = useAuthStore.getState().user;
+    if (!authUser?.id || !tokenStorage.getAccessToken()) {
+      return;
+    }
+    if (profileFetchInFlight) {
+      return profileFetchInFlight;
+    }
+    if (Date.now() - lastProfileFetchAt < 30_000) {
+      return;
+    }
+    lastProfileFetchAt = Date.now();
+    profileFetchInFlight = (async () => {
     set({ isLoading: true });
     try {
       // 1. Fetch fresh authenticated user profile from /auth/me to always stay synced with DB
@@ -343,6 +359,12 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
       set({ profile: dynamicProfile, isLoading: false });
     } catch {
       set({ isLoading: false });
+    }
+    })();
+    try {
+      await profileFetchInFlight;
+    } finally {
+      profileFetchInFlight = null;
     }
   },
 

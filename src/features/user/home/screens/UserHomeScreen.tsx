@@ -32,18 +32,15 @@ import { UserBottomNavigation } from '../components/UserBottomNavigation';
 import { SeekerApplicationStatusModal } from '../components/SeekerApplicationStatusModal';
 import {
   GUEST_QUICK_ACTIONS,
-  LATEST_NEWS,
   RIGHTS_CATEGORIES,
-  UPCOMING_EVENTS,
   WHAT_WE_DO_ITEMS,
 } from '../data/home-preview-data';
-import { USER_EVENTS, type UserEvent } from '../../events/data/user-events';
+import type { UserEvent } from '../../events/data/user-events';
 import { fetchLatestPublishedNews } from '../../news/services/user-news.service';
 import {
   fetchPublishedBlogs,
-  DEFAULT_HOME_BLOGS,
 } from '../services/user-blogs.service';
-import { getImpactStats } from '../data/impact-stats-provider';
+import { fetchImpactStats, getImpactStats } from '../data/impact-stats-provider';
 import { getEventsList } from '../../../admin/content/events/services/events.service';
 import type { EventListItem } from '../../../admin/content/events/types/events.types';
 import type { HomeBlogItem, HomeEvent, HomeNewsItem, HomeTab } from '../types/home.types';
@@ -145,9 +142,10 @@ export const UserHomeScreen: React.FC<UserHomeScreenProps> = ({
 
   const hasRestoredScroll = useRef(false);
   const scrollRef = useRef<ScrollViewInstance | null>(null);
-  const [latestNews, setLatestNews] = useState<HomeNewsItem[]>(LATEST_NEWS);
-  const [blogs, setBlogs] = useState<HomeBlogItem[]>(DEFAULT_HOME_BLOGS);
-  const [upcomingEvents, setUpcomingEvents] = useState<HomeEvent[]>(UPCOMING_EVENTS);
+  const [latestNews, setLatestNews] = useState<HomeNewsItem[]>([]);
+  const [blogs, setBlogs] = useState<HomeBlogItem[]>([]);
+  const [upcomingEvents, setUpcomingEvents] = useState<HomeEvent[]>([]);
+  const [impactStats, setImpactStats] = useState(getImpactStats);
   const [showSeekerStatusModal, setShowSeekerStatusModal] = useState(false);
   const [videoModalVisible, setVideoModalVisible] = useState(false);
   const { video: aboutVideo, fetchAboutVideo } = useAboutVideo();
@@ -694,7 +692,7 @@ export const UserHomeScreen: React.FC<UserHomeScreenProps> = ({
 
         <View style={styles.section}>
           <ImpactSection
-            stats={getImpactStats()}
+            stats={impactStats}
             onDetailsPress={() => onOpenAbout?.()}
           />
         </View>
@@ -716,12 +714,7 @@ export const UserHomeScreen: React.FC<UserHomeScreenProps> = ({
                   key={event.id}
                   event={event}
                   onPress={() => {
-                    const matched =
-                      USER_EVENTS.find(e => e.id === 'legal-awareness-workshop') ||
-                      USER_EVENTS[0];
-                    if (onOpenEvent) {
-                      onOpenEvent(matched);
-                    } else if (onOpenEvents) {
+                    if (onOpenEvents) {
                       onOpenEvents();
                     }
                   }}
