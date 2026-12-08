@@ -182,17 +182,6 @@ export function SupportTicketsScreen() {
                     Review, track and resolve support tickets.
                   </Text>
                 </View>
-
-                <TouchableOpacity
-                  style={styles.addButton}
-                  onPress={() => setCreateModalVisible(true)}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityLabel="New Complaint"
-                >
-                  <Text style={styles.addButtonPlus}>+</Text>
-                  <Text style={styles.addButtonText}>New Complaint</Text>
-                </TouchableOpacity>
               </View>
             </View>
 

@@ -311,7 +311,7 @@ export const generateIdCardPdf = (
 
   const infoRows: Array<{ label: string; value: string }> = [
     { label: roleInfo.idLabel, value: effectiveId },
-    { label: 'Valid Till', value: profile.validTill || '15 Sep 2027' },
+    { label: 'Valid Till', value: roleInfo.roleType === 'admin' ? 'Lifetime' : (profile.validTill || '15 Sep 2027') },
     { label: 'Joined On', value: profile.memberSince || '15 Sep 2026' },
   ];
 
@@ -641,7 +641,7 @@ export const shareIdCardPdfNative = async (
       `${roleInfo.idLabel}: ${effectiveId}`,
       `Role: ${subtitle}`,
       `Status: ${profile.accountStatus}`,
-      `Valid Till: ${profile.validTill}`,
+      `Valid Till: ${roleInfo.roleType === 'admin' ? 'Lifetime' : profile.validTill}`,
       `Joined On: ${profile.memberSince}`,
       `\nHuman Rights & Social Justice Mission (HRSJM)`,
     ].join('\n');

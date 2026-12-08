@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   ScrollView,
   StatusBar,
@@ -11,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { BorderRadius, Spacing } from '../../../../core';
+import { BorderRadius, PageSkeleton, Spacing } from '../../../../core';
 import { MembershipDetailsHeader } from '../components/MembershipDetailsHeader';
 import { MembershipApplicantSummaryCard } from '../components/MembershipApplicantSummaryCard';
 import { MembershipDetailsInfoTab } from '../components/MembershipDetailsInfoTab';
@@ -225,11 +224,8 @@ export const MembershipApplicationDetailsScreen: React.FC<MembershipApplicationD
           paddingTop={insets.top}
           onBack={onBack}
         />
-        <View style={styles.notFoundContainer}>
-          <ActivityIndicator size="large" color="#0B2F52" />
-          <Text style={[styles.notFoundText, { marginTop: 12 }]}>
-            Loading application details...
-          </Text>
+        <View style={{ padding: 16 }}>
+          <PageSkeleton rows={4} showStats={false} message="Loading application details..." />
         </View>
       </View>
     );

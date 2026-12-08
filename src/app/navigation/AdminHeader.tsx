@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Image,
   Modal,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useNavigationState } from '@react-navigation/native';
 import { AppRoutes } from '../../core/constants/routes';
 import { AuthLogo } from '../../features/auth/components/AuthLogo';
 import { Typography } from '../../core/theme/typography';
@@ -103,6 +103,19 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const user = useAuthStore(state => state.user);
   const signOut = useAuthStore(state => state.signOut);
   const navigation = useNavigation<any>();
+  const activeRouteName = useNavigationState(state => {
+    let curr: any = state;
+    while (curr?.routes && typeof curr.index === 'number') {
+      const route = curr.routes[curr.index];
+      if (!route) break;
+      if (route.state) {
+        curr = route.state;
+      } else {
+        return route.name as string;
+      }
+    }
+    return undefined;
+  });
   const dynamicUnreadCount = useDynamicUnreadCount();
   const unreadCount = propUnreadCount !== undefined ? propUnreadCount : dynamicUnreadCount;
 
@@ -512,6 +525,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         visible={drawerVisible}
         onClose={() => setDrawerVisible(false)}
         onNavigate={handleDrawerNavigate}
+        activeRoute={activeRouteName}
       />
 
       {/* Profile Dropdown Menu */}

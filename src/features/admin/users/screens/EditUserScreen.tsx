@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { AppRoutes } from '../../../../core/constants/routes';
+import { PageSkeleton } from '../../../../core';
 import { AdminSidebar } from '../../../../app/navigation/AdminSidebar';
 import { usersStore } from '../services/usersStore';
 import { UserItem, UserType, UserStatus, UserGender } from '../types/user.types';
@@ -166,11 +167,8 @@ export const EditUserScreen: React.FC<EditUserScreenProps> = ({
 
   if (isLoadingUser && !user) {
     return (
-      <View style={[styles.screen, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color="#FAD465" />
-        <Text style={{ marginTop: 12, color: '#011F39', fontWeight: '600', fontSize: 14 }}>
-          Loading user from database...
-        </Text>
+      <View style={[styles.screen, { padding: 16 }]}>
+        <PageSkeleton rows={4} showStats={false} message="Loading user from database..." />
       </View>
     );
   }

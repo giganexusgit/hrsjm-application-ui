@@ -138,7 +138,7 @@ export const MyIdCardScreen: React.FC<MyIdCardScreenProps> = ({
     adminId: profile.adminId || effectiveMemberId,
     membershipType: effectiveMembershipType,
     accountStatus: profile.accountStatus || 'Active',
-    validTill: profile.validTill || '31 Dec 2027',
+    validTill: roleInfo.roleType === 'admin' ? 'Lifetime' : (profile.validTill || '31 Dec 2027'),
     memberSince: profile.memberSince || '12 Oct 2024',
   };
 
@@ -252,13 +252,14 @@ export const MyIdCardScreen: React.FC<MyIdCardScreenProps> = ({
             />
             <AppButton
               title={isVerifying ? 'Verifying...' : 'Scan & Verify ID Card'}
-              variant="secondary"
+              variant="navy"
               size="lg"
               loading={isVerifying}
               disabled={busyAction !== null || isVerifying}
               icon={<Camera color="#ffffff" size={16} />}
               onPress={() => setShowScannerModal(true)}
               style={styles.scanButton}
+              textStyle={styles.scanButtonText}
             />
 
             {/* About section */}
@@ -415,6 +416,9 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.lg,
     marginBottom: Spacing.base,
     backgroundColor: '#082046',
+  },
+  scanButtonText: {
+    color: '#FFFFFF',
   },
   aboutCard: {
     backgroundColor: AdminColors.cardSurface,

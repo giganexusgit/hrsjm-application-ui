@@ -241,7 +241,7 @@ export const MyIdCard: React.FC<MyIdCardProps> = ({ profile, width, style, onPre
               />
               <InfoRow
                 label="Valid Till"
-                value={profile.validTill || '31 Dec 2027'}
+                value={roleInfo.roleType === 'admin' ? 'Lifetime' : (profile.validTill || '31 Dec 2027')}
                 labelSize={infoLabelSize}
                 valueSize={infoValueSize}
                 rowMarginBottom={height * 0.022}

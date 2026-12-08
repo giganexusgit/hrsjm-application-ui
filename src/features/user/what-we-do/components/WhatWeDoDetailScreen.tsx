@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   ScrollView,
@@ -11,6 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PageSkeleton } from '../../../../core';
 import {
   AdminColors,
   BorderRadius,
@@ -188,10 +188,7 @@ export const WhatWeDoDetailScreen: React.FC<WhatWeDoDetailScreenProps> = ({
 
         {/* Dynamic Database Content Section */}
         {loadingDynamic ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="small" color={AdminColors.primaryDark} />
-            <Text style={styles.loadingText}>Connecting live database resources...</Text>
-          </View>
+          <PageSkeleton rows={2} showStats={false} message="Connecting live database resources..." />
         ) : dynamicData.items.length > 0 ? (
           <View style={styles.dynamicSection}>
             <View style={styles.dynamicHeaderRow}>

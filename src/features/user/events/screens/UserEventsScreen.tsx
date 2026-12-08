@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   BackHandler,
   Image,
   Modal,
@@ -13,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PageSkeleton } from '../../../../core';
 import {
   AdminColors,
   BorderRadius,
@@ -464,10 +464,7 @@ export const UserEventsScreen: React.FC<UserEventsScreenProps> = ({
 
         <View style={styles.eventList}>
           {loading && dbEvents.length === 0 ? (
-            <View style={styles.loadingWrap}>
-              <ActivityIndicator size="large" color={AdminColors.primary} />
-              <Text style={styles.loadingText}>Loading events from database...</Text>
-            </View>
+            <PageSkeleton rows={3} showStats={false} message="Loading events from database..." />
           ) : events.length === 0 ? (
             <View style={styles.emptyWrap}>
               <AppIcon name="calendar" size={44} color={AdminColors.textMuted} />

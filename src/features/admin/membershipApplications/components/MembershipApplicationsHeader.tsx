@@ -28,8 +28,8 @@ export interface MembershipApplicationsHeaderProps {
  * - Warm ivory #FAF7F0 editorial page title section directly below.
  */
 export const MembershipApplicationsHeader: React.FC<MembershipApplicationsHeaderProps> = ({
-  title = 'Membership Applications',
-  subtitle = 'Review, verify and manage membership applications.',
+  title = 'All Applications',
+  subtitle = 'Review, verify and manage all applications.',
   onMenuPress,
   onNotificationsPress,
   onProfilePress,

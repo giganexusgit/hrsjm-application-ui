@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   RefreshControl,
@@ -408,8 +408,8 @@ export const MembershipApplicationsScreen: React.FC<MembershipApplicationsScreen
       <StatusBar barStyle="dark-content" />
       <MembershipApplicationsHeader
         paddingTop={insets.top}
-        title="Membership Applications"
-        subtitle="Review, verify and manage membership applications."
+        title="All Applications"
+        subtitle="Review, verify and manage all applications."
         onMenuPress={() => setSidebarVisible(true)}
         onNavigate={handleSidebarNavigate}
         onNotificationsPress={() => {

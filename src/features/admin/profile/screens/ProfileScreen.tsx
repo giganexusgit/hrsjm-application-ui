@@ -372,7 +372,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     adminId: profile.adminId || effectiveMemberId,
     membershipType: effectiveMembershipType,
     accountStatus: profile.accountStatus || 'Active',
-    validTill: profile.validTill || '31 Dec 2027',
+    validTill: roleInfo.roleType === 'admin' ? 'Lifetime' : (profile.validTill || '31 Dec 2027'),
     memberSince: profile.memberSince || '12 Oct 2024',
   };
 

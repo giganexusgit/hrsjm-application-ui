@@ -66,6 +66,44 @@ export interface AdminSidebarProps {
   visible: boolean;
   onClose: () => void;
   onNavigate: (target: string) => void;
+  activeRoute?: string;
+}
+
+const ROUTE_MATCHERS: Record<string, string[]> = {
+  dashboard: [AppRoutes.ADMIN_DASHBOARD_TAB],
+  users: [AppRoutes.USERS, AppRoutes.USER_DETAILS, AppRoutes.ADD_USER, AppRoutes.EDIT_USER, AppRoutes.USER_VERIFICATION],
+  all_users: [AppRoutes.USERS, AppRoutes.USER_DETAILS, AppRoutes.ADD_USER, AppRoutes.EDIT_USER, AppRoutes.USER_VERIFICATION],
+  membership_applications: [AppRoutes.ADMIN_APPLICATIONS_TAB, AppRoutes.MEMBERSHIP_APPLICATIONS, AppRoutes.MEMBERSHIP_APPLICATION_DETAILS],
+  members: [AppRoutes.ADMIN_MEMBERS_TAB, AppRoutes.MEMBERS_DIRECTORY, AppRoutes.ADD_MEMBER, AppRoutes.MEMBER_VERIFICATION, AppRoutes.QR_SCANNER],
+  assistance: [AppRoutes.ASSISTANCE_REQUESTS, AppRoutes.CREATE_ASSISTANCE_REQUEST, AppRoutes.ADD_SEEKER, AppRoutes.ASSISTANCE_DETAILS, AppRoutes.ASSISTANCE_DOCUMENTS],
+  complaints: [AppRoutes.ADMIN_COMPLAINTS_TAB, AppRoutes.SUPPORT_TICKETS, AppRoutes.TICKET_DETAILS, AppRoutes.TICKET_CHAT, 'MemberComplaint', 'SeekerSupport', 'FileComplaint'],
+  events: [AppRoutes.EVENTS, AppRoutes.EVENT_DETAILS, AppRoutes.CREATE_EVENT, 'UserEvents', 'UserEventDetails', 'MemberEvents', 'SeekerEvents'],
+  news: [AppRoutes.NEWS, AppRoutes.NEWS_DETAILS, AppRoutes.CREATE_NEWS, AppRoutes.EDIT_NEWS, 'UserNews'],
+  blogs: [AppRoutes.BLOGS, AppRoutes.BLOG_DETAILS, AppRoutes.CREATE_BLOG, AppRoutes.EDIT_BLOG, 'UserBlogs'],
+  rights: [AppRoutes.KNOW_YOUR_RIGHTS, AppRoutes.RIGHT_DETAILS, AppRoutes.CREATE_RIGHT, AppRoutes.EDIT_RIGHT, 'MemberRights', 'SeekerRights', 'UserRights'],
+  about: [AppRoutes.ABOUT, 'WhatWeDoDetail', 'UserAbout'],
+  expenses: [AppRoutes.EXPENSE_VOUCHERS, AppRoutes.CREATE_EXPENSE_VOUCHER, AppRoutes.EXPENSE_DETAILS],
+  receipts: [AppRoutes.RECEIPT_VOUCHERS, AppRoutes.CREATE_RECEIPT_VOUCHER, AppRoutes.RECEIPT_DETAILS],
+  accounting: [AppRoutes.ACCOUNTING, AppRoutes.CHART_OF_ACCOUNTS, AppRoutes.GENERAL_LEDGER, AppRoutes.JOURNAL_ENTRIES],
+  reports: [AppRoutes.REPORTS, AppRoutes.TRIAL_BALANCE, AppRoutes.PROFIT_LOSS, AppRoutes.BALANCE_SHEET],
+  donations: [AppRoutes.DONATIONS, AppRoutes.DONATION_RECEIPT_DETAILS],
+  profile: [AppRoutes.MY_PROFILE, AppRoutes.ADMIN_DETAILS, AppRoutes.EDIT_PERSONAL_INFO, AppRoutes.MY_ID_CARD, 'MemberProfile', 'SeekerProfile', 'UserProfile', AppRoutes.MEMBERSHIP_DETAILS, AppRoutes.MEMBERSHIP_BENEFITS, AppRoutes.RENEW_MEMBERSHIP, 'MyApplication', 'ApplicationDetails', 'MembershipCategories'],
+  notifications: [AppRoutes.NOTIFICATIONS],
+  settings: [AppRoutes.SETTINGS, AppRoutes.PROFILE_SETTINGS, AppRoutes.ROLES_PERMISSIONS],
+  member_home: ['MemberHome', 'MemberDashboard', 'MemberDashboardDetails'],
+  member_causes: ['MemberCauses', 'Donate'],
+  member_events: ['MemberEvents', AppRoutes.EVENTS, AppRoutes.EVENT_DETAILS, 'UserEvents', 'UserEventDetails'],
+  member_receipts: ['MemberReceipts', 'ReceiptDetail', 'ReceiptPdfPreview', AppRoutes.TRANSACTION_HISTORY, AppRoutes.TRANSACTION_DETAILS],
+  seeker_home: ['SeekerHome'],
+  seeker_apply: ['SeekerApply', 'SeekerRequests', AppRoutes.CREATE_ASSISTANCE_REQUEST],
+  seeker_status: ['SeekerStatus', AppRoutes.ASSISTANCE_DETAILS, AppRoutes.ASSISTANCE_DOCUMENTS],
+};
+
+function isMenuItemActive(item: DrawerMenuItem, activeRoute?: string): boolean {
+  if (!activeRoute) return false;
+  if (item.target === activeRoute) return true;
+  const aliases = ROUTE_MATCHERS[item.id];
+  return Boolean(aliases && aliases.includes(activeRoute));
 }
 
 export interface DrawerMenuItem {
@@ -180,6 +218,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   visible,
   onClose,
   onNavigate,
+  activeRoute,
 }) => {
   const insets = useSafeAreaInsets();
   const user = useAuthStore(state => state.user);

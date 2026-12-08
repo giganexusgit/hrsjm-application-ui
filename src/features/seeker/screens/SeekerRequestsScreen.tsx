@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PageSkeleton } from '../../../core';
 import { AppHeader } from '../../../core/components/common/AppHeader';
 import { HomeHeader } from '../../user/home/components/HomeHeader';
 import { AppCard } from '../../../core/components/common/AppCard';
@@ -273,7 +274,7 @@ export const SeekerRequestsScreen: React.FC<SeekerRequestsScreenProps> = ({
         )}
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator size="large" color={AdminColors.primary} style={{ marginTop: 32 }} />
+            <View style={{ padding: 16 }}><PageSkeleton rows={3} showStats={false} /></View>
           ) : (
             <AppCard style={styles.emptyCard}>
               <Text style={styles.emptyTitle}>No Applications Found</Text>

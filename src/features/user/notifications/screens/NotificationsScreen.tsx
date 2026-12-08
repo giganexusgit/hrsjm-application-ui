@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PageSkeleton } from '../../../../core';
 import {
   AdminColors,
   BorderRadius,
@@ -228,9 +228,8 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
         </View>
 
         {isLoading && notifications.length === 0 ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={AdminColors.primaryDark} />
-            <Text style={styles.loadingText}>Loading notifications...</Text>
+          <View style={{ padding: 16 }}>
+            <PageSkeleton rows={4} showStats={false} message="Loading notifications..." />
           </View>
         ) : (
           <FlatList

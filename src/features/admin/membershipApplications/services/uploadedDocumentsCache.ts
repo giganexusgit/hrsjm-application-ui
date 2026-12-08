@@ -70,8 +70,8 @@ export function resolveUploadedFileUri(fileName?: string, explicitUri?: string):
       return explicitUri;
     }
 
-    // Relative backend uploads path
-    if (explicitUri.startsWith('/uploads') || explicitUri.startsWith('uploads/')) {
+    // Relative backend uploads or API download path
+    if (explicitUri.startsWith('/uploads') || explicitUri.startsWith('uploads/') || explicitUri.startsWith('/api/v1/')) {
       const cleanPath = explicitUri.startsWith('/') ? explicitUri : '/' + explicitUri;
       const backendBase = (API_BASE_URL || '').replace(/\/api\/v1\/?$/, '');
       return backendBase + cleanPath;

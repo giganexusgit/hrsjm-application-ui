@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AdminColors, BorderRadius, Shadows, Spacing, Typography } from '../../../core';
+import { AdminColors, BorderRadius, PageSkeleton, Shadows, Spacing, Typography } from '../../../core';
 import { AppBadge } from '../../../core/components/common/AppBadge';
 import { AppButton } from '../../../core/components/common/AppButton';
 import {
@@ -202,10 +201,7 @@ export const MemberVerificationScreen: React.FC<MemberVerificationScreenProps> =
         </View>
 
         {loading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#082046" />
-            <Text style={styles.loadingText}>Fetching database record...</Text>
-          </View>
+          <PageSkeleton rows={3} showStats={false} message="Fetching database record..." />
         ) : data ? (
           <>
             {/* Status Banner */}

@@ -91,7 +91,7 @@ const getInitialProfile = (): AdminProfile => {
       adminId: roleId,
       dateOfBirth: '',
       memberSince: formatDateStr(user.created_at, ''),
-      validTill: '',
+      validTill: roleInfo.roleType === 'admin' ? 'Lifetime' : '',
     };
   }
   return {
@@ -107,7 +107,7 @@ const getInitialProfile = (): AdminProfile => {
     memberId: 'ADMIN001',
     dateOfBirth: '',
     memberSince: '',
-    validTill: '',
+    validTill: 'Lifetime',
   };
 };
 
@@ -308,12 +308,22 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
         membershipData?.start_date || user.created_at,
         '',
       );
+      const isAdminOrLifetime =
+        roleInfo.roleType === 'admin' ||
+        effectiveRole === 'Admin' ||
+        Boolean((user as any)?.is_lifetime);
       const defaultValidDate = new Date();
       defaultValidDate.setFullYear(defaultValidDate.getFullYear() + 1);
-      const validTill = formatDateStr(
-        membershipData?.expiry_date || defaultValidDate,
-        formatDateStr(defaultValidDate),
-      );
+      const validTill = isAdminOrLifetime
+        ? 'Lifetime'
+        : membershipData &&
+            !membershipData.expiry_date &&
+            (membershipData.status === 'ACTIVE' || membershipData.status === 'APPROVED')
+          ? 'Lifetime'
+          : formatDateStr(
+              membershipData?.expiry_date || (user as any)?.membership_expires_at || defaultValidDate,
+              formatDateStr(defaultValidDate),
+            );
 
       const resolvedMembershipType =
         membershipData?.category?.name ||

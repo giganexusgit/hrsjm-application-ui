@@ -98,14 +98,21 @@ export const supportService = {
   // Ticket attachments live in the shared documents module, related to the
   // ticket via related_entity_type=SUPPORT_TICKET (confirmed contract).
   async listAttachments(ticketId: string, page = 1, limit = 50): Promise<SupportTicketDocumentsListData> {
-    const res = await api.get<ApiEnvelope<SupportTicketDocumentsListData>>('/documents', {
+    const res: any = await api.get<ApiEnvelope<SupportTicketDocumentsListData>>('/documents', {
       params: {
-        related_entity_type: 'SUPPORT_TICKET',
         related_entity_id: ticketId,
         page,
         limit,
       },
     });
-    return unwrap(res.data);
+    const unwrapped: any = unwrap(res?.data ?? res);
+    if (Array.isArray(unwrapped)) {
+      return { items: unwrapped, meta: { page, limit, total: unwrapped.length, totalPages: 1 } } as any;
+    }
+    if (Array.isArray(unwrapped?.items)) {
+      return unwrapped;
+    }
+    const items = Array.isArray(res?.items) ? res.items : Array.isArray(res?.data) ? res.data : [];
+    return { items, meta: unwrapped?.meta || { page, limit, total: items.length, totalPages: 1 } } as any;
   },
 };

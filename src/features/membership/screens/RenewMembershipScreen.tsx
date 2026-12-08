@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { PageSkeleton } from '../../../core';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RenewMembershipHeader } from '../components/RenewMembershipHeader';
 import { MembershipExpiryAlert } from '../components/MembershipExpiryAlert';
@@ -262,10 +262,7 @@ export const RenewMembershipScreen: React.FC<RenewMembershipScreenProps> = ({
 
           {/* Loading Indicator */}
           {isLoadingQuote && (
-            <View style={styles.loadingBox}>
-              <ActivityIndicator size="small" color="#0F2860" />
-              <Text style={styles.loadingText}>Fetching renewal quotation...</Text>
-            </View>
+            <PageSkeleton rows={2} showStats={false} message="Fetching renewal quotation..." />
           )}
 
           {/* Error Banner with Retry */}

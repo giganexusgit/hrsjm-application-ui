@@ -79,3 +79,5 @@ current_*.png
 
 # APK files
 *.apk
+
+.env

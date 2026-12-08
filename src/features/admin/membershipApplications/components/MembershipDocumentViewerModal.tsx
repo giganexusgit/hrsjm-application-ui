@@ -87,11 +87,15 @@ export const MembershipDocumentViewerModal: React.FC<MembershipDocumentViewerMod
       effectiveUri?.startsWith('blob:') ||
       effectiveUri?.startsWith('http://') ||
       effectiveUri?.startsWith('https://') ||
+      effectiveUri?.startsWith('/') ||
       (Platform.OS !== 'web' && (effectiveUri?.startsWith('file://') || effectiveUri?.startsWith('content://'))));
 
   const isImage = isImageFormat && isImageLoadable;
 
-  const isPdf = fileLower.endsWith('.pdf') || titleLower.includes('pdf');
+  const isPdf =
+    fileLower.endsWith('.pdf') ||
+    titleLower.includes('pdf') ||
+    Boolean(effectiveUri?.startsWith('data:application/pdf'));
   const applicantName = applicant?.applicantName || 'Applicant';
   const appId = applicant?.applicationId || '—';
   const appType = applicant?.membershipType || 'Membership Application';
@@ -971,17 +975,21 @@ const styles = StyleSheet.create({
   },
   footerActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
     gap: 8,
     paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: '#F1F5F9',
+    width: '100%',
   },
   printActionBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 6,
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: 8,
     backgroundColor: '#F1F5F9',
   },
   printActionText: {
@@ -990,9 +998,11 @@ const styles = StyleSheet.create({
     color: '#0F2860',
   },
   downloadActionBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 6,
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: 8,
     backgroundColor: '#EEF3FC',
   },
   downloadActionText: {
@@ -1001,9 +1011,11 @@ const styles = StyleSheet.create({
     color: '#1E3A8A',
   },
   closeActionBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 6,
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 8,
     backgroundColor: '#0F2860',
   },
   closeActionText: {
@@ -1039,9 +1051,12 @@ const styles = StyleSheet.create({
   },
   noPreviewActionRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
     marginVertical: 10,
+    width: '100%',
   },
   sheetActionBtn: {
     backgroundColor: '#0F2860',

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Modal,
   Platform,
@@ -18,6 +17,7 @@ import {
   AppButton,
   AppErrorState,
   BorderRadius,
+  PageSkeleton,
   Spacing,
   Typography,
   formatDateTime,
@@ -481,10 +481,7 @@ export const ReceiptDetailsPage: React.FC<ReceiptDetailsPageProps> = ({
         </View>
 
         {isLoading ? (
-          <View style={styles.stateCard}>
-            <ActivityIndicator size="large" color={AdminColors.primary} />
-            <Text style={styles.stateText}>Loading receipt…</Text>
-          </View>
+          <PageSkeleton rows={3} showStats={false} message="Loading receipt…" />
         ) : hasError || !receipt ? (
           <View style={styles.stateCard}>
             <AppErrorState

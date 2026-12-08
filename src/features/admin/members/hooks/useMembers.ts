@@ -188,7 +188,22 @@ export const useMembers = (previewState: MembersPreviewState = 'default') => {
     return queryData?.items || [];
   }, [isDevMockMode, queryData]);
 
-  // Aggregate stats — dynamically computed on search and filtering
+  // Only approved members (ACTIVE, APPROVED, EXPIRED, SUSPENDED) belong in this directory.
+  // Pending, under-review, rejected, and cancelled applications belong in Applications.
+  const isApprovedMember = useCallback((m: Member): boolean => {
+    const rawStatus = String((m.rawBackend as any)?.status || '').toUpperCase();
+    if (rawStatus) {
+      return (
+        rawStatus === 'ACTIVE' ||
+        rawStatus === 'APPROVED' ||
+        rawStatus === 'EXPIRED' ||
+        rawStatus === 'SUSPENDED'
+      );
+    }
+    return m.status !== 'PENDING';
+  }, []);
+
+  // Aggregate stats — dynamically computed from approved members
   const stats = useMemo<MemberStats>(() => {
     if (isDevMockMode) {
       return {
@@ -199,7 +214,7 @@ export const useMembers = (previewState: MembersPreviewState = 'default') => {
       };
     }
 
-    const approvedMembers = members.filter(m => m.status !== 'PENDING');
+    const approvedMembers = members.filter(isApprovedMember);
     const localActive = approvedMembers.filter(m => m.status === 'ACTIVE').length;
     const localExpiring = approvedMembers.filter(m => m.status === 'EXPIRING_SOON').length;
     const localInactive = approvedMembers.filter(m => m.status === 'INACTIVE').length;
@@ -215,31 +230,13 @@ export const useMembers = (previewState: MembersPreviewState = 'default') => {
       };
     }
 
-    // serverStats comes from the dedicated /memberships/stats endpoint.
-    // If the server stats are desynced (e.g. counting pending applications in total,
-    // or missing inactive/blocked counts), sanitize against loaded approved members.
-    if (serverStats) {
-      const inactive = Math.max(serverStats.inactive ?? 0, localInactive);
-      const active = Math.max(serverStats.active ?? 0, localActive);
-      const expiringSoon = Math.max(serverStats.expiringSoon ?? 0, localExpiring);
-      const validSum = active + expiringSoon + inactive;
-      const total = serverStats.total === validSum ? serverStats.total : Math.max(validSum, localTotal);
-
-      return {
-        total,
-        active,
-        expiringSoon,
-        inactive,
-      };
-    }
-
     return {
       total: localTotal,
       active: localActive,
       expiringSoon: localExpiring,
       inactive: localInactive,
     };
-  }, [isDevMockMode, searchQuery, serverStats, members]);
+  }, [isDevMockMode, searchQuery, members, isApprovedMember]);
 
   // Tab counts for UI filter badges
   const tabCounts = useMemo<TabCount[]>(
@@ -253,18 +250,18 @@ export const useMembers = (previewState: MembersPreviewState = 'default') => {
   );
 
   // Filter and sort members for display
-  // Only approved members (active, expiring soon, blocked/inactive) show in this directory.
-  // Pending applications belong in the Applications section.
+  // Only approved members (active, expiring soon, suspended/expired) show in this directory.
+  // Pending, under-review, rejected, and cancelled applications belong in Applications.
   const filteredMembers = useMemo(() => {
     if (isLoading || hasError) return [];
     const filtered = members.filter(
       member =>
-        member.status !== 'PENDING' &&
+        isApprovedMember(member) &&
         matchesMemberFilterTab(member, activeTab) &&
         matchesMemberSearch(member, searchQuery)
     );
     return sortMembers(filtered, sortOption);
-  }, [members, activeTab, searchQuery, sortOption, isLoading, hasError]);
+  }, [members, activeTab, searchQuery, sortOption, isLoading, hasError, isApprovedMember]);
 
   const isSearchActive = searchQuery.trim().length > 0;
   const isFilterActive = activeTab !== 'ALL';

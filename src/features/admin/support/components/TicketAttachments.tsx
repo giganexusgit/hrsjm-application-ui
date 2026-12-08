@@ -1,21 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Modal,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { AppCard } from '../../../../core/components/common/AppCard';
+import { PageSkeleton } from '../../../../core';
 import { colors, spacing, typography } from '../../../../core/theme/theme';
 import { formatDateTime } from '../../../../core/utils/format';
 import { API_BASE_URL } from '../../../../core/config';
 import { getSession } from '../../../../core/auth/storage';
 import { useTicketAttachments } from '../hooks/useTicketAttachments';
 import type { TicketDocumentItem } from '../services/support.documents.types';
-import { HRSJM_LOGO_BASE64 } from '../../profile/utils/logoBase64';
 import { FileText, Image as ImageIcon } from 'lucide-react-native';
 
 function isImage(mimeType?: string, fileName?: string): boolean {
@@ -32,43 +32,44 @@ function AttachmentPreviewModal({
   onClose: () => void;
 }) {
   const isImg = isImage(doc.mime_type, doc.original_file_name || doc.file_name);
-  const isLogo =
-    (doc.original_file_name || '').toLowerCase().includes('logo') ||
-    (doc.document_name || '').toLowerCase().includes('logo') ||
-    (doc.storage_path || '').toLowerCase().includes('logo');
+  const isPdf =
+    doc.mime_type === 'application/pdf' ||
+    /\.pdf$/i.test(doc.original_file_name || doc.file_name || '');
 
-  // Determine initial image URI
-  const defaultImageUri =
-    doc.storage_path?.startsWith('data:')
-      ? doc.storage_path
-      : doc.file_url?.startsWith('data:')
-        ? doc.file_url
-        : isLogo
-          ? HRSJM_LOGO_BASE64
-          : doc.storage_path?.startsWith('http')
-            ? doc.storage_path
-            : doc.file_url?.startsWith('http')
-              ? doc.file_url
-              : null;
+  const resolveStorageUri = (raw?: string): string | null => {
+    if (!raw) return null;
+    if (raw.startsWith('data:') || raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('blob:')) {
+      return raw;
+    }
+    if (raw.startsWith('/uploads') || raw.startsWith('uploads/')) {
+      const clean = raw.startsWith('/') ? raw : `/${raw}`;
+      const base = (API_BASE_URL || '').replace(/\/api\/v1\/?$/, '');
+      return `${base}${clean}`;
+    }
+    return null;
+  };
 
-  const [imageUri, setImageUri] = useState<string | null>(defaultImageUri);
-  const [loading, setLoading] = useState<boolean>(isImg && !defaultImageUri);
+  const defaultFileUri =
+    resolveStorageUri(doc.storage_path) ||
+    resolveStorageUri(doc.file_url);
+
+  const [fileUri, setFileUri] = useState<string | null>(defaultFileUri);
+  const [loading, setLoading] = useState<boolean>(!defaultFileUri);
 
   useEffect(() => {
     let mounted = true;
+    let createdObjectUrl: string | null = null;
 
     async function resolveRemote() {
-      // If we already have base64 or logo data, display immediately
-      if (defaultImageUri?.startsWith('data:')) {
+      if (defaultFileUri?.startsWith('data:')) {
         if (mounted) {
-          setImageUri(defaultImageUri);
+          setFileUri(defaultFileUri);
           setLoading(false);
         }
         return;
       }
 
-      // If document has a server ID, attempt authenticated download
-      if (doc.id && !doc.id.startsWith('parsed-') && !doc.id.startsWith('local-')) {
+      if (doc.id) {
         try {
           const session = await getSession();
           const token = session?.accessToken;
@@ -78,20 +79,20 @@ function AttachmentPreviewModal({
           });
           if (res.ok) {
             const blob = await res.blob();
-            if (mounted) {
-              const objUrl = URL.createObjectURL(blob);
-              setImageUri(objUrl);
+            if (mounted && typeof URL !== 'undefined' && URL.createObjectURL) {
+              createdObjectUrl = URL.createObjectURL(blob);
+              setFileUri(createdObjectUrl);
               setLoading(false);
+              return;
             }
-            return;
           }
         } catch {
-          // Network fetch fallback below
+          // Fallback to direct storage_path / file_url if available
         }
       }
 
       if (mounted) {
-        setImageUri(isLogo ? HRSJM_LOGO_BASE64 : defaultImageUri);
+        setFileUri(defaultFileUri);
         setLoading(false);
       }
     }
@@ -100,8 +101,11 @@ function AttachmentPreviewModal({
 
     return () => {
       mounted = false;
+      if (createdObjectUrl && typeof URL !== 'undefined' && URL.revokeObjectURL) {
+        URL.revokeObjectURL(createdObjectUrl);
+      }
     };
-  }, [doc.id, defaultImageUri, isImg, isLogo]);
+  }, [doc.id, defaultFileUri]);
 
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} accessibilityLabel={`Attachment preview: ${doc.document_name}`}>
@@ -116,23 +120,16 @@ function AttachmentPreviewModal({
         </View>
 
         {loading ? (
-          <View style={styles.previewFallback}>
-            <ActivityIndicator size="large" color="#3B82F6" />
-            <Text style={styles.previewFallbackSubTitle}>Loading document image...</Text>
+          <View style={{ flex: 1, padding: 16, justifyContent: 'center' }}>
+            <PageSkeleton rows={3} showStats={false} message="Loading document..." />
           </View>
-        ) : isImg && imageUri ? (
+        ) : isImg && fileUri ? (
           <View style={styles.previewImageWrap}>
             <Image
-              source={{ uri: imageUri }}
+              source={{ uri: fileUri }}
               style={styles.previewImage}
               resizeMode="contain"
-              onError={() => {
-                if (isLogo) {
-                  setImageUri(HRSJM_LOGO_BASE64);
-                } else {
-                  setImageUri(null);
-                }
-              }}
+              onError={() => setFileUri(null)}
               accessibilityLabel={`Preview of ${doc.document_name}`}
             />
             <View style={styles.imageOverlayInfo}>
@@ -143,6 +140,14 @@ function AttachmentPreviewModal({
                 {doc.original_file_name}
               </Text>
             </View>
+          </View>
+        ) : isPdf && fileUri && Platform.OS === 'web' ? (
+          <View style={{ flex: 1, padding: 12 }}>
+            <iframe
+              src={fileUri}
+              title={doc.document_name || doc.original_file_name}
+              style={{ width: '100%', height: '100%', border: 'none', borderRadius: 8, backgroundColor: '#FFFFFF' }}
+            />
           </View>
         ) : (
           <View style={styles.previewFallback}>
@@ -155,7 +160,9 @@ function AttachmentPreviewModal({
             </View>
             <Text style={styles.previewFallbackSubTitle}>{doc.document_name}</Text>
             <Text style={styles.previewFallbackText}>
-              This document was submitted with the citizen grievance and is formally recorded in the system.
+              {fileUri
+                ? 'Preview unavailable for this file type in mobile view.'
+                : 'Could not load document preview from server.'}
             </Text>
           </View>
         )}
@@ -168,15 +175,21 @@ function AttachmentPreviewModal({
   );
 }
 
-export function TicketAttachments({ ticketId, description }: { ticketId: string; description?: string }) {
-  const { documents, initialLoading, error } = useTicketAttachments(ticketId, description);
+export function TicketAttachments({
+  ticketId,
+  description,
+  ticketDocuments,
+}: {
+  ticketId: string;
+  description?: string;
+  ticketDocuments?: any[];
+}) {
+  const { documents, initialLoading, error } = useTicketAttachments(ticketId, description, ticketDocuments);
   const [previewDoc, setPreviewDoc] = useState<TicketDocumentItem | null>(null);
 
   if (initialLoading) {
     return (
-      <View style={styles.noAttachmentsBox}>
-        <Text style={styles.noAttachmentsText}>Checking attachments...</Text>
-      </View>
+      <PageSkeleton rows={2} showStats={false} message="Checking attachments..." />
     );
   }
 

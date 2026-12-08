@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   Keyboard,
@@ -14,6 +13,7 @@ import {
   type TextInputInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PageSkeleton } from '../../../../core';
 import {
   AdminColors,
   BorderRadius,
@@ -232,10 +232,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
           }
           ListEmptyComponent={
             isSearching ? (
-              <View style={styles.state}>
-                <ActivityIndicator color={AdminColors.primary} />
-                <Text style={styles.stateText}>Searching available content…</Text>
-              </View>
+              <PageSkeleton rows={3} showStats={false} message="Searching available content…" />
             ) : normalizedQuery ? (
               <View style={styles.state}>
                 <View style={styles.stateIcon}>

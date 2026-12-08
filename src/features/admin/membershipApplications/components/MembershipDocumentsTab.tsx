@@ -7,15 +7,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { BorderRadius, Spacing } from '../../../../core';
+import { BorderRadius, PageSkeleton, Spacing } from '../../../../core';
 import { MembershipApplicationItem } from '../types/membershipApplications.types';
 import {
   DocumentItemData,
   MembershipDocumentViewerModal,
 } from './MembershipDocumentViewerModal';
-import { resolveUploadedFileUri, getAllUploadedDocuments } from '../services/uploadedDocumentsCache';
-import { usersStore } from '../../users/services/usersStore';
-import { getRegistrationState } from '../../../auth/state/registrationState';
+import { resolveUploadedFileUri } from '../services/uploadedDocumentsCache';
 
 interface MembershipDocumentsTabProps {
   application: MembershipApplicationItem;
@@ -29,87 +27,34 @@ export const MembershipDocumentsTab: React.FC<MembershipDocumentsTabProps> = ({
   const [selectedDoc, setSelectedDoc] = useState<DocumentItemData | null>(null);
   const [viewerVisible, setViewerVisible] = useState(false);
   const [asyncDocs, setAsyncDocs] = useState<DocumentItemData[]>([]);
+  const [isLoadingDocs, setIsLoadingDocs] = useState(false);
 
   const isSeeker =
     application.accountType === 'seeker' ||
     (application.applicationId || '').startsWith('HRSJM-SEK') ||
     (application.membershipType || '').toLowerCase().includes('seeker');
 
-  // 1. Asynchronously fetch latest documents from backend
-  useEffect(() => {
-    let mounted = true;
-    if (application.id) {
-      const endpoint = isSeeker
-        ? `${API_ENDPOINTS.ASSISTANCE.LIST}/${application.id}/documents`
-        : `${API_ENDPOINTS.MEMBERSHIPS.LIST}/${application.id}/documents`;
-
-      apiClient
-        .get<any>(endpoint)
-        .then((res: any) => {
-          if (!mounted) return;
-          const data =
-            (res as any)?.data?.data ||
-            (res as any)?.data?.documents ||
-            (res as any)?.data ||
-            (res as any)?.documents ||
-            res;
-          const items = Array.isArray(data) ? data : [];
-          if (items.length > 0) {
-            const mapped = items.map((d: any, idx: number) => {
-              const fileName = d.fileName || d.file_name || d.original_file_name || d.name || 'document.pdf';
-              const sPath = d.storage_path ? `/${String(d.storage_path).replace(/\\/g, '/')}` : undefined;
-              const rawUri = sPath || d.uri || d.fileUri || d.url;
-              return {
-                id: d.id || `doc-async-${idx}`,
-                title: d.title || d.document_name || (isSeeker ? 'Identity / Verification Document' : 'Membership Document'),
-                fileName,
-                fileSize: d.fileSize || (d.file_size ? `${Math.round(d.file_size / 1024)} KB` : '1 MB'),
-                uploadDate: d.uploadDate || d.uploadedAt || (d.created_at ? new Date(d.created_at).toLocaleDateString('en-GB') : 'Recently'),
-                uri: resolveUploadedFileUri(fileName, rawUri),
-                isUploaded: true,
-                verified: Boolean(d.verified),
-              };
-            });
-            if (mapped.length > 0) {
-              setAsyncDocs(mapped);
-            }
-          }
-        })
-        .catch(() => {});
-    }
-    return () => {
-      mounted = false;
-    };
-  }, [application.id, application.applicationId, isSeeker]);
-
-  const photoDoc = application.documents?.find(
-    doc => (doc.title || doc.fileName || doc.id || '').toLowerCase().includes('photo')
-  );
-  const resolvedAvatar =
-    (application.avatarUrl ? resolveUploadedFileUri(undefined, application.avatarUrl) : undefined) ||
-    (photoDoc?.uri ? resolveUploadedFileUri(photoDoc.fileName, photoDoc.uri) : undefined) ||
-    resolveUploadedFileUri(photoDoc?.fileName) ||
-    resolveUploadedFileUri(application.applicantName) ||
-    undefined;
-
-  // Filter to show authentic uploaded documents
-  const isUploadedByUser = (d: any): boolean => {
+  // Filter to show authentic uploaded documents only (exclude sample/placeholder entries)
+  const isRealDocument = (d: any): boolean => {
     if (!d) return false;
+    const rawUri = String(
+      d.storage_path || d.uri || d.fileUri || d.url || ''
+    ).trim();
+    const id = String(d.id || '').trim();
+    if (
+      rawUri.includes('sample_aadhaar') ||
+      rawUri.includes('sample_address') ||
+      rawUri.includes('sample_qualification') ||
+      rawUri.startsWith('data:image/svg+xml')
+    ) {
+      return false;
+    }
+    if (/^doc-.*-(aadhaar|address|qual|qualification|photo|idproof)$/i.test(id)) {
+      return false;
+    }
 
-    const uri =
-      d.uri ||
-      d.fileUri ||
-      d.url ||
-      (d.storage_path ? `/${String(d.storage_path).replace(/\\/g, '/')}` : undefined);
-    const hasValidUri = Boolean(uri && typeof uri === 'string' && uri.trim().length > 0);
-    if (hasValidUri) return true;
-
-    const fileName = (
-      d.fileName ||
-      d.file_name ||
-      d.original_file_name ||
-      d.name ||
-      ''
+    const fileName = String(
+      d.original_file_name || d.fileName || d.file_name || d.name || ''
     )
       .toLowerCase()
       .trim();
@@ -134,169 +79,106 @@ export const MembershipDocumentsTab: React.FC<MembershipDocumentsTabProps> = ({
     if (fakePlaceholderNames.includes(fileName)) {
       return false;
     }
-
     if (fileName.includes('_applicant.pdf') || fileName.includes('_applicant.jpg')) {
       return false;
     }
-
-    if (d.isUploaded !== undefined) {
-      return Boolean(d.isUploaded);
+    if (d.isUploaded !== undefined && !d.isUploaded) {
+      return false;
     }
-
-    return Boolean(fileName && fileName.length > 0);
+    return Boolean(rawUri || id || fileName);
   };
+
+  // 1. Fetch latest documents directly from backend
+  useEffect(() => {
+    let mounted = true;
+    setAsyncDocs([]);
+    if (application.id) {
+      setIsLoadingDocs(true);
+      const endpoint = isSeeker
+        ? `${API_ENDPOINTS.ASSISTANCE.LIST}/${application.id}/documents`
+        : `${API_ENDPOINTS.MEMBERSHIPS.LIST}/${application.id}/documents`;
+
+      apiClient
+        .get<any>(endpoint)
+        .then((res: any) => {
+          if (!mounted) return;
+          const data =
+            (res as any)?.data?.data ||
+            (res as any)?.data?.documents ||
+            (res as any)?.data ||
+            (res as any)?.documents ||
+            res;
+          const items = Array.isArray(data) ? data.filter(isRealDocument) : [];
+          const mapped: DocumentItemData[] = items.map((d: any, idx: number) => {
+            const fileName = d.original_file_name || d.fileName || d.file_name || d.name || 'document.pdf';
+            const sPath = d.storage_path ? `/${String(d.storage_path).replace(/\\/g, '/').replace(/^\/+/, '')}` : undefined;
+            const downloadFallback = d.id ? `/api/v1/documents/${d.id}/download` : undefined;
+            const rawUri = sPath || d.uri || d.fileUri || d.url || downloadFallback;
+            return {
+              id: d.id || `doc-async-${idx}`,
+              title: d.document_name || d.title || (isSeeker ? 'Identity / Verification Document' : 'Membership Document'),
+              fileName,
+              fileSize: d.fileSize || (d.file_size ? `${(Number(d.file_size) / (1024 * 1024)).toFixed(2)} MB` : '—'),
+              uploadDate: d.uploadDate || d.uploadedAt || (d.created_at ? new Date(d.created_at).toLocaleDateString('en-GB') : 'Uploaded'),
+              uri: resolveUploadedFileUri(fileName, rawUri),
+              isUploaded: true,
+              verified: Boolean(d.verified ?? true),
+            };
+          });
+          setAsyncDocs(mapped);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (mounted) setIsLoadingDocs(false);
+        });
+    }
+    return () => {
+      mounted = false;
+    };
+  }, [application.id, application.applicationId, isSeeker]);
+
+  const photoDoc = (asyncDocs.length > 0 ? asyncDocs : application.documents)?.find(
+    doc => (doc.title || doc.fileName || doc.id || '').toLowerCase().includes('photo')
+  );
+  const resolvedAvatar =
+    (application.avatarUrl ? resolveUploadedFileUri(undefined, application.avatarUrl) : undefined) ||
+    (photoDoc?.uri ? resolveUploadedFileUri(photoDoc.fileName, photoDoc.uri) : undefined) ||
+    undefined;
 
   let rawDocs: DocumentItemData[] = [];
   if (asyncDocs.length > 0) {
     rawDocs = [...asyncDocs];
   } else if (application.documents && application.documents.length > 0) {
-    rawDocs = (application.documents as any[]).filter(isUploadedByUser).map((d: any, idx: number) => ({
-      id: d.id || `doc-app-${idx}`,
-      title: d.title || d.document_name || 'Verification Document',
-      fileName: d.fileName || d.file_name || 'document.pdf',
-      fileSize: d.fileSize || '1 MB',
-      uploadDate: d.uploadDate || d.uploadedAt || 'Recently',
-      uri: resolveUploadedFileUri(d.fileName || d.file_name, d.uri || d.fileUri || (d.storage_path ? `/${String(d.storage_path).replace(/\\/g, '/')}` : undefined)),
-      isUploaded: true,
-      verified: Boolean(d.verified),
-    }));
-  }
-
-  // Fallback 1: Query usersStore by email, phone, applicantName, or ID
-  if (rawDocs.length === 0) {
-    try {
-      const email = (application.email || '').toLowerCase().trim();
-      const phone = (application.phone || '').replace(/\D/g, '').slice(-10);
-      const name = (application.applicantName || '').toLowerCase().trim();
-      const allUsers = usersStore.getAllUsers();
-      const matchedUser = allUsers.find(
-        u =>
-          (email && u.email && u.email.toLowerCase().trim() === email) ||
-          (phone && u.phone && u.phone.replace(/\D/g, '').includes(phone)) ||
-          (name && u.name && u.name.toLowerCase().trim() === name) ||
-          (u.id && (u.id === application.id || u.applicationNumber === application.applicationId))
-      );
-      if (matchedUser?.documents && matchedUser.documents.length > 0) {
-        rawDocs = matchedUser.documents.filter(isUploadedByUser).map((d: any, idx: number) => ({
-          id: d.id || `doc-u-${idx}`,
-          title: d.title || (isSeeker ? 'Aadhaar Card (Identity Proof)' : 'Verification Document'),
-          fileName: d.fileName || d.file_name || 'document.pdf',
-          fileSize: d.fileSize || '1 MB',
-          uploadDate: d.uploadedAt || d.uploadDate || 'Recently',
-          uri: resolveUploadedFileUri(d.fileName || d.file_name, d.fileUri || d.uri),
-          isUploaded: true,
-          verified: Boolean(d.verified),
-        }));
-      }
-    } catch {}
-  }
-
-  // Fallback 2: Check active registrationState
-  if (rawDocs.length === 0) {
-    try {
-      const regState = getRegistrationState();
-      const email = (application.email || '').toLowerCase().trim();
-      const regEmail = (regState.email || '').toLowerCase().trim();
-      const phone = (application.phone || '').replace(/\D/g, '').slice(-10);
-      const regPhone = (regState.phone || '').replace(/\D/g, '').slice(-10);
-      if (
-        (email && regEmail && email === regEmail) ||
-        (phone && regPhone && phone === regPhone)
-      ) {
-        if (regState.documents && regState.documents.length > 0) {
-          rawDocs = regState.documents.map((d, idx) => ({
-            id: `doc-reg-${idx}`,
-            title: d.title || (isSeeker ? 'Aadhaar Card (Identity Proof)' : 'Verification Document'),
-            fileName: d.name || 'document.pdf',
-            fileSize: d.formattedSize || '1 MB',
-            uploadDate: d.uploadDate || 'Recently',
-            uri: resolveUploadedFileUri(d.name, d.uri),
-            isUploaded: true,
-            verified: false,
-          }));
-        } else if (regState.uploadedFileName) {
-          rawDocs = [
-            {
-              id: 'doc-reg-single',
-              title: regState.selectedDocTitle || (isSeeker ? 'Aadhaar Card (Identity Proof)' : 'Verification Document'),
-              fileName: regState.uploadedFileName,
-              fileSize: regState.uploadedFileSize || '800 KB',
-              uploadDate: 'Recently',
-              uri: resolveUploadedFileUri(regState.uploadedFileName, regState.uploadedFileUri),
-              isUploaded: true,
-              verified: false,
-            },
-          ];
-        }
-      }
-    } catch {}
-  }
-
-  // Fallback 3: Check cached docs in localStorage / uploadedDocumentsCache
-  if (rawDocs.length === 0) {
-    try {
-      const cached = getAllUploadedDocuments();
-      if (cached && Object.keys(cached).length > 0) {
-        const entries = Object.entries(cached).filter(
-          ([key]) =>
-            !key.startsWith('doc-') &&
-            !key.startsWith('user_') &&
-            !key.startsWith('log-')
-        );
-        if (entries.length > 0) {
-          rawDocs = entries.map(([name, uri], idx) => {
-            const lower = name.toLowerCase();
-            let title = 'Verification Document';
-            if (lower.includes('aadhaar')) title = 'Aadhaar Card (Identity Proof)';
-            else if (lower.includes('pan')) title = 'PAN Card';
-            else if (lower.includes('photo') || lower.includes('avatar')) title = 'Applicant Photograph';
-            else if (lower.includes('address') || lower.includes('bill')) title = 'Address Proof';
-            else if (lower.includes('qualif') || lower.includes('degree')) title = 'Qualification Proof';
-            else if (lower.includes('pass') || lower.includes('passport')) title = 'Passport';
-            else if (lower.includes('driv') || lower.includes('licence') || lower.includes('license')) title = 'Driving Licence';
-            else if (lower.includes('voter')) title = 'Voter ID';
-
-            return {
-              id: `doc-cache-${idx}`,
-              title,
-              fileName: name,
-              fileSize: '850 KB',
-              uploadDate: 'Recently',
-              uri: resolveUploadedFileUri(name, uri),
-              isUploaded: true,
-              verified: false,
-            };
-          });
-        }
-      }
-    } catch {}
-  }
-
-  // Fallback 4: For Donation Seekers, present the submitted Identity Proof card
-  if (rawDocs.length === 0 && isSeeker) {
-    const docName = 'Aadhaar Card (Identity Proof)';
-    const cleanAppSuffix = (application.applicationId || 'SEK').replace(/[^a-zA-Z0-9]/g, '_');
-    const fileName = `aadhaar_${cleanAppSuffix}.jpg`;
-    const uri = resolveUploadedFileUri(fileName) || resolveUploadedFileUri(docName) || resolveUploadedFileUri('aadhaar');
-    rawDocs = [
-      {
-        id: `doc-seeker-${application.id || 'primary'}`,
-        title: docName,
-        fileName: fileName,
-        fileSize: '850 KB',
-        uploadDate: application.submittedAt?.split(',')[0] || 'Recently',
-        uri,
+    rawDocs = (application.documents as any[]).filter(isRealDocument).map((d: any, idx: number) => {
+      const fileName = d.original_file_name || d.fileName || d.file_name || 'document.pdf';
+      const sPath = d.storage_path ? `/${String(d.storage_path).replace(/\\/g, '/').replace(/^\/+/, '')}` : undefined;
+      const downloadFallback = d.id && !String(d.id).startsWith('doc-') ? `/api/v1/documents/${d.id}/download` : undefined;
+      return {
+        id: d.id || `doc-app-${idx}`,
+        title: d.document_name || d.title || 'Verification Document',
+        fileName,
+        fileSize: d.fileSize || (d.file_size ? `${(Number(d.file_size) / (1024 * 1024)).toFixed(2)} MB` : '—'),
+        uploadDate: d.uploadDate || d.uploadedAt || (d.created_at ? new Date(d.created_at).toLocaleDateString('en-GB') : 'Uploaded'),
+        uri: resolveUploadedFileUri(fileName, sPath || d.uri || d.fileUri || d.url || downloadFallback),
         isUploaded: true,
-        verified: application.status === 'approved',
-      },
-    ];
+        verified: Boolean(d.verified),
+      };
+    });
   }
 
-  const documents: DocumentItemData[] = rawDocs.map(d => ({
-    ...d,
-    uri: resolveUploadedFileUri(d.fileName, d.uri || (d as any).fileUri),
-    uploadDate: d.uploadDate || (d as any).uploadedAt || 'Today',
-  }));
+  // Deduplicate documents by normalized fileName + title so the same file isn't listed twice
+  const seenKeys = new Set<string>();
+  const documents: DocumentItemData[] = [];
+  for (const d of rawDocs) {
+    const dedupKey = `${(d.title || '').toLowerCase().trim()}::${(d.fileName || '').toLowerCase().trim()}`;
+    if (seenKeys.has(dedupKey)) continue;
+    seenKeys.add(dedupKey);
+    documents.push({
+      ...d,
+      uri: resolveUploadedFileUri(d.fileName, d.uri || (d as any).fileUri),
+      uploadDate: d.uploadDate || (d as any).uploadedAt || 'Uploaded',
+    });
+  }
 
   const handleOpenDoc = (doc: DocumentItemData) => {
     const resolvedDoc = {
@@ -344,8 +226,10 @@ export const MembershipDocumentsTab: React.FC<MembershipDocumentsTabProps> = ({
 
         <View style={styles.divider} />
 
-        {/* Documents List or Empty State */}
-        {documents.length === 0 ? (
+        {/* Documents List, Loading Skeleton, or Empty State */}
+        {isLoadingDocs && documents.length === 0 ? (
+          <PageSkeleton rows={3} showStats={false} message="Fetching documents from server..." />
+        ) : documents.length === 0 ? (
           <View style={styles.emptyDocsContainer}>
             <Text style={styles.emptyDocsIcon}>📁</Text>
             <Text style={styles.emptyDocsText}>No documents attached to this application</Text>

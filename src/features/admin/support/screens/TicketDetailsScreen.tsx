@@ -253,7 +253,11 @@ export function TicketDetailsScreen({ route, navigation }: ScreenProps) {
         </Section>
 
         <Section title="Attachments">
-          <TicketAttachments ticketId={ticket.id} description={ticket.description} />
+          <TicketAttachments
+            ticketId={ticket.id}
+            description={ticket.description}
+            ticketDocuments={(ticket as any)?.documents}
+          />
         </Section>
 
         <Section title="Actions">

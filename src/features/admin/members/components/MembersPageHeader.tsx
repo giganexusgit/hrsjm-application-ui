@@ -1,8 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Spacing, BorderRadius } from '../../../../core/theme/spacing';
 import { Typography } from '../../../../core/theme/typography';
-import { Camera } from '../../../../core/components/icons';
 
 interface MembersPageHeaderProps {
   title?: string;
@@ -12,52 +11,14 @@ interface MembersPageHeaderProps {
   onScanMember?: () => void;
 }
 
-const HeaderActionButton = TouchableOpacity as React.ComponentType<any>;
-
-/**
- * Members Page Header matching the Donation Seekers reference layout:
- * - Heading "Members" on the left
- * - Actions on the right: "Scan ID" and "+ Add Member"
- * - Description "Manage and view all registered members." directly below
- */
 export const MembersPageHeader: React.FC<MembersPageHeaderProps> = ({
   title = 'Members',
   subtitle = 'Manage and view all registered members.',
-  onAddMember,
-  onScanMember,
 }) => {
   return (
     <View style={styles.headerArea}>
       <View style={styles.titleRow}>
         <Text style={styles.pageTitle}>{title}</Text>
-        <View style={styles.actionsGroup}>
-          {onScanMember ? (
-            <HeaderActionButton
-              title="Scan & Verify"
-              onPress={onScanMember}
-              accessibilityRole="button"
-              accessibilityLabel="Scan and verify member ID card"
-              style={styles.scanButton}
-              activeOpacity={0.85}
-            >
-              <Camera size={15} color="#082046" strokeWidth={2.2} />
-              <Text style={styles.scanButtonText}>Verify ID</Text>
-            </HeaderActionButton>
-          ) : null}
-          {onAddMember ? (
-            <HeaderActionButton
-              title="Add Member"
-              onPress={onAddMember}
-              accessibilityRole="button"
-              accessibilityLabel="Add Member"
-              style={styles.addButton}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.addButtonPlus}>+</Text>
-              <Text style={styles.addButtonText}>Add Member</Text>
-            </HeaderActionButton>
-          ) : null}
-        </View>
       </View>
       {subtitle ? <Text style={styles.pageSubtitle}>{subtitle}</Text> : null}
     </View>
