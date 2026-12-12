@@ -8,6 +8,9 @@
  */
 import React, { useEffect, useState, useCallback } from 'react';
 import {
+  Alert,
+  Linking,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -51,7 +54,7 @@ import {
   resolveIdCardRole,
   generateRoleSpecificId,
 } from '../utils/format';
-import { Lock, KeyRound, Calendar, BadgeCheck, Receipt, Camera, Pencil } from '../../../../core/components/icons';
+import { Lock, KeyRound, Calendar, BadgeCheck, Receipt, Camera, Pencil, Trash2 } from '../../../../core/components/icons';
 import {
   PersonIcon,
   MailIcon,
@@ -394,6 +397,28 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         // no-op
       }
     }
+  };
+
+  const handleDeleteAccount = () => {
+    const deleteUrl = 'https://hrsjm.org/delete-account';
+    if (Platform.OS === 'web') {
+      Linking.openURL(deleteUrl).catch(() => {});
+      return;
+    }
+    Alert.alert(
+      'Delete Account',
+      'You will be redirected to hrsjm.org/delete-account to permanently delete your account and personal data.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Continue',
+          style: 'destructive',
+          onPress: () => {
+            Linking.openURL(deleteUrl).catch(() => {});
+          },
+        },
+      ],
+    );
   };
 
   // Inline ID card keeps the reference proportions on narrow screens.
@@ -868,6 +893,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </TouchableOpacity>
           </View>
         ) : null}
+
+        {/* Account Deletion */}
+        <View style={[styles.sectionGap, styles.deleteAccountSection]}>
+          <AppButton
+            title="Delete Account"
+            variant="outline"
+            size="md"
+            borderColor="#FCA5A5"
+            icon={<Trash2 size={16} color="#DC2626" />}
+            onPress={handleDeleteAccount}
+            style={styles.deleteAccountButton}
+            textStyle={styles.deleteAccountButtonText}
+            accessibilityLabel="Delete your HRSJM account"
+          />
+        </View>
       </ScrollView>
 
       {/* Download action — pinned directly above bottom (Admin, Donation Seeker only when NOT in member profile) */}
@@ -1298,6 +1338,19 @@ const styles = StyleSheet.create({
   inlineDownloadButton: {
     minHeight: 40,
     borderRadius: BorderRadius.button,
+  },
+  deleteAccountSection: {
+    marginTop: Spacing.lg,
+    marginBottom: Spacing.sm,
+  },
+  deleteAccountButton: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FCA5A5',
+    minHeight: 44,
+    borderRadius: BorderRadius.button,
+  },
+  deleteAccountButtonText: {
+    color: '#DC2626',
   },
 });
 
